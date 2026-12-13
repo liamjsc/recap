@@ -66,7 +66,7 @@
 <style>
 	.row {
 		display: grid;
-		grid-template-columns: 8.75rem minmax(0, 1fr) auto;
+		grid-template-columns: 7.5rem minmax(0, 1fr) auto;
 		grid-template-areas: 'thumb box status' 'notes notes notes';
 		gap: 0.5rem 0.9rem;
 		padding: 0.85rem 0;
@@ -128,7 +128,8 @@
 		font-weight: 700;
 	}
 	@media (max-width: 759px) {
-		.loc {
+		.loc,
+		.hint {
 			display: none;
 		}
 	}

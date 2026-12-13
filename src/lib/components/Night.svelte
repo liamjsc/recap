@@ -223,7 +223,7 @@
 	}
 	.top10-row {
 		display: grid;
-		grid-template-columns: 8.75rem 1fr;
+		grid-template-columns: 7.5rem 1fr;
 		gap: 0.9rem;
 		align-items: center;
 		padding: 0.85rem 0;
