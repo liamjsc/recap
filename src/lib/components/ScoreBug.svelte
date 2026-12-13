@@ -67,6 +67,9 @@
 	.rows:disabled {
 		cursor: default;
 	}
+	.rows:focus-visible {
+		outline-offset: -3px;
+	}
 	.row {
 		display: flex;
 		align-items: center;

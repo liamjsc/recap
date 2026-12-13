@@ -1,12 +1,11 @@
 <script lang="ts">
 	import Night from '$lib/components/Night.svelte';
-	import { formatDate } from '$lib/night';
+	import ShareMeta from '$lib/components/ShareMeta.svelte';
+	import { nightShare } from '$lib/share';
 
 	let { data } = $props();
 </script>
 
-<svelte:head>
-	<title>recap · {formatDate(data.date)}</title>
-</svelte:head>
+<ShareMeta {...nightShare(data.date, 'Highlights', data.games, data.top10)} />
 
 <Night {...data} />

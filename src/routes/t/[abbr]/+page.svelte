@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FollowButton from '$lib/components/FollowButton.svelte';
+	import ShareMeta from '$lib/components/ShareMeta.svelte';
 	import TeamLogo from '$lib/components/TeamLogo.svelte';
 	import { formatDate, formatDuration, formatTip, resultFor, type CardGame } from '$lib/night';
 	import { usePrefs } from '$lib/prefs.svelte';
@@ -24,7 +25,12 @@
 	const oppScore = (g: CardGame) => (g.home.id === team.id ? g.awayScore : g.homeScore);
 </script>
 
-<svelte:head><title>recap · {team.fullName}</title></svelte:head>
+<ShareMeta
+	title="{team.fullName} highlights"
+	description="Every {team.name} game this season with full-game highlights from the NBA, scores hidden until you ask."
+	image={team.logoUrl}
+	wide={false}
+/>
 
 <header class="team" style="--team: #{team.color}">
 	<TeamLogo {team} size={88} />

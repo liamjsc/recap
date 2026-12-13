@@ -1,139 +1,24 @@
-# NBA Highlights Aggregator
+# recap
 
-A streamlined web application that aggregates NBA game highlight videos from YouTube, making it effortless for fans to find and watch highlights for any team or recent game.
+Last night in the NBA, in one sitting: https://recap.weathertop.dev
 
-## Features
+recap lists every game from the most recent night with its full-game highlight from the NBA's
+YouTube channel. Scores stay hidden until you tap one or flip the switch. **Play the night**
+plays every highlight back to back, your teams first, then the closest games, ending with the
+Top 10 plays. Follow teams on `/teams`. There are no accounts. Follows and settings stay in your
+browser.
 
-- Browse highlights by team or date
-- Instant access to YouTube highlights
-- Official NBA channel videos
-- Mobile-friendly design
+Scores come from ESPN's public scoreboard. Highlights come from the NBA channel's uploads, matched
+to games by title. A sync runs every half hour through the morning after games.
 
-## Tech Stack
+## Run it
 
-- **Frontend**: React + TypeScript + Vite + Tailwind CSS
-- **Backend**: Node.js + Express + TypeScript
-- **Database**: PostgreSQL (Neon)
-- **External APIs**: YouTube Data API, NBA Schedule API
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 20+
-- PostgreSQL (local or Neon)
-- YouTube Data API key
-
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone <repo-url>
-   cd nba-highlights
-   ```
-
-2. Install dependencies:
-   ```bash
-   # Install frontend dependencies
-   cd frontend
-   npm install
-
-   # Install backend dependencies
-   cd ../backend
-   npm install
-   ```
-
-3. Set up environment variables:
-   ```bash
-   # Frontend
-   cp frontend/.env.example frontend/.env
-
-   # Backend
-   cp backend/.env.example backend/.env
-   # Edit backend/.env with your database URL and API keys
-   ```
-
-4. Run database migrations:
-   ```bash
-   cd backend
-   npm run migrate
-   npm run db:seed
-   ```
-
-5. Start development servers:
-   ```bash
-   # Terminal 1 - Backend
-   cd backend
-   npm run dev
-
-   # Terminal 2 - Frontend
-   cd frontend
-   npm run dev
-   ```
-
-6. Open http://localhost:5173 in your browser
-
-## Project Structure
-
-```
-/
-├── frontend/           # React frontend application
-│   ├── src/
-│   │   ├── components/ # Reusable UI components
-│   │   ├── pages/      # Page components
-│   │   ├── api/        # API client
-│   │   ├── hooks/      # Custom React hooks
-│   │   └── types/      # TypeScript types
-│   └── ...
-├── backend/            # Express API server
-│   ├── src/
-│   │   ├── routes/     # API routes
-│   │   ├── services/   # Business logic
-│   │   ├── db/         # Database queries
-│   │   ├── middleware/ # Express middleware
-│   │   └── jobs/       # Cron jobs
-│   └── ...
-├── claude/prd/tasks/   # Implementation task definitions
-└── ...
+```sh
+npx npm@11.21.1 install
+cp .env.example .env   # then fill in DATABASE_URL, YOUTUBE_API_KEY, CRON_SECRET
+npm run dev
+npm test
 ```
 
-## API Endpoints
-
-### Public Endpoints
-
-- `GET /api/teams` - List all NBA teams
-- `GET /api/teams/:id/games` - Get team's recent games
-- `GET /api/games/date/:date` - Get all games on a date
-- `GET /health` - Health check
-
-### Admin Endpoints
-
-Require `X-Admin-API-Key` header.
-
-- `POST /api/admin/fetch-schedule` - Trigger schedule sync
-- `POST /api/admin/fetch-videos` - Trigger video discovery
-
-## Environment Variables
-
-### Backend
-
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `YOUTUBE_API_KEY` | YouTube Data API v3 key |
-| `ADMIN_API_KEY` | Admin endpoint authentication |
-| `CORS_ORIGINS` | Allowed CORS origins |
-
-### Frontend
-
-| Variable | Description |
-|----------|-------------|
-| `VITE_API_URL` | Backend API URL |
-
-## License
-
-MIT
-
----
-
-*Not affiliated with the NBA. Videos provided by NBA on YouTube.*
+SvelteKit on Vercel, Drizzle on Neon Postgres, Vitest. `CLAUDE.md` covers the data, the sync and
+its YouTube quota rules, the backfill, and deploys.

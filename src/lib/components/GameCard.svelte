@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatTip, missingHighlight, pickCut, type CardGame, type Cut } from '$lib/night';
+	import { missingHighlight, pickCut, type CardGame, type Cut } from '$lib/night';
 	import { usePrefs } from '$lib/prefs.svelte';
 	import Player from './Player.svelte';
 	import ScoreBug from './ScoreBug.svelte';
@@ -33,7 +33,7 @@
 					{:else if game.status === 'live'}
 						Highlight posts after the final
 					{:else if game.status === 'scheduled'}
-						Tips {formatTip(game.tipUtc)}
+						Highlight posts after the final
 					{:else}
 						Not played as scheduled
 					{/if}

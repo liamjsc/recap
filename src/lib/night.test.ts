@@ -80,7 +80,9 @@ describe('labels and formats', () => {
 	it('names the night relative to today', () => {
 		expect(nightLabel('2026-12-12', '2026-12-13')).toBe('Last night');
 		expect(nightLabel('2026-12-13', '2026-12-13')).toBe('Tonight');
-		expect(nightLabel('2026-12-10', '2026-12-13')).toBe('Thursday');
+		expect(nightLabel('2026-12-10', '2026-12-13')).toBe('3 nights ago');
+		expect(nightLabel('2026-12-16', '2026-12-13')).toBe('In 3 days');
+		expect(nightLabel('2027-01-01', '2026-12-31')).toBe('Tomorrow');
 	});
 
 	it('formats tips in Eastern time and durations as a clock', () => {

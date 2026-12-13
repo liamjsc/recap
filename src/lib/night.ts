@@ -71,10 +71,11 @@ export function pickCut(g: Pick<CardGame, 'full' | 'extended'>, cut: Cut): Video
 }
 
 export function nightLabel(date: UsDate, today: UsDate): string {
-	if (date === today) return 'Tonight';
-	if (date === addDays(today, -1)) return 'Last night';
-	if (date === addDays(today, 1)) return 'Tomorrow';
-	return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+	const days = Math.round((Date.parse(date) - Date.parse(today)) / (24 * HOUR));
+	if (days === 0) return 'Tonight';
+	if (days === -1) return 'Last night';
+	if (days === 1) return 'Tomorrow';
+	return days > 0 ? `In ${days} days` : `${-days} nights ago`;
 }
 
 export function formatDate(date: UsDate, style: 'long' | 'short' = 'long'): string {

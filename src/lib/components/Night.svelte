@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { addDays } from '$lib/dates';
 	import {
 		formatDate,
 		formatTip,
@@ -49,6 +50,8 @@
 		[...videos, ...(top10 ? [top10] : [])].reduce((sum, v) => sum + (v.durationS ?? 0), 0)
 	);
 	const firstTip = $derived(games.find((g) => g.status === 'scheduled')?.tipUtc);
+	/** The night shown is over a week old, so the league is on a break or between seasons. */
+	const longGap = $derived(games.length > 0 && date < addDays(today, -7));
 	const poster = $derived(
 		ordered.map((g) => pickCut(g, prefs.cut)).find((v) => v)?.thumbnailUrl ?? top10?.thumbnailUrl
 	);
@@ -91,11 +94,26 @@
 
 <DateStrip {date} {strip} {today} />
 
-{#if games.length === 0}
+{#if longGap}
+	<p class="gap">
+		No games since {formatDate(date, 'short')}.
+		{#if nextDate}
+			Next game <a href="/d/{nextDate}">{formatDate(nextDate, 'short')}</a>.
+		{:else}
+			The next schedule shows here a week before tip-off.
+		{/if}
+	</p>
+{/if}
+
+{#if games.length === 0 && date > addDays(today, 7)}
+	<p class="none">Games for {formatDate(date)} load here a week ahead, when the schedule sync reaches them.</p>
+{:else if games.length === 0}
 	<p class="none">
 		No NBA games on {formatDate(date)}.
 		{#if nextDate}
 			Next game <a href="/d/{nextDate}">{formatDate(nextDate, 'short')}</a>.
+		{:else}
+			Nothing is scheduled after this date yet. The schedule loads a week ahead.
 		{/if}
 	</p>
 {:else if ui === 'b'}
@@ -197,6 +215,14 @@
 	}
 	.none {
 		margin: 2rem 0;
+		color: var(--muted);
+	}
+	.gap {
+		margin: 1rem 0 0;
+		padding: 0.6rem 0.9rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--surface);
 		color: var(--muted);
 	}
 

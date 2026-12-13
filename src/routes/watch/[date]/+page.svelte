@@ -85,7 +85,7 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
-<svelte:head><title>recap · Play the night · {formatDate(data.date)}</title></svelte:head>
+<svelte:head><title>Play the night · {formatDate(data.date)} · recap</title></svelte:head>
 
 <header class="top">
 	<a class="back" href="/d/{data.date}">← {formatDate(data.date)}</a>

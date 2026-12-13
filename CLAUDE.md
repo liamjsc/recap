@@ -1,230 +1,174 @@
-# NBA Highlights Aggregator - Agent Context
+# recap
 
-## Project Overview
-A web application that aggregates NBA game highlight videos from YouTube, allowing users to browse games by date or team and watch embedded highlights.
+recap is last night in the NBA in one sitting, at https://recap.weathertop.dev. It lists every game
+from the most recent night with its full-game highlight from the NBA's YouTube channel, hides
+scores until you ask, and chains the night's highlights into one player (Play the night). The site
+is public, read-only, and has no accounts. Plans and product decisions live in isengard
+(`~/code/26/isengard/apps/recap/`), not in this repo.
 
-## Architecture
-- **Frontend**: React + Vite + TypeScript + Tailwind CSS (port 5173)
-- **Backend**: Express + TypeScript (port 3001)
-- **Database**: PostgreSQL on Neon (serverless)
-- **External APIs**: YouTube Data API v3, balldontlie.io (NBA schedule)
+The 2025 React and Express app was replaced by this one on 2026-12-13. Its tables are kept on the
+Neon branch `legacy-2025`.
 
-## Directory Structure
+## Stack
+
+SvelteKit with runes on Vercel (`@sveltejs/adapter-vercel`, Node 24.x), Drizzle on Neon Postgres
+(project `nba-highlights`, id `lively-scene-42497942`), and Vitest. Fonts are self-hosted through
+`@fontsource`. There is no auth.
+
+## Sources
+
+- **ESPN scoreboard**, no key. `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=YYYYMMDD`
+  returns one US (Eastern) game date per call. A date range in `dates` does not work.
+  `.../teams?limit=50` returns the 30 teams. Conference and division are not in that payload, so
+  they live in `src/lib/divisions.ts`.
+- **NBA channel uploads playlist**, YouTube Data API v3 with `YOUTUBE_API_KEY`. `playlistItems` on
+  playlist `UUWJ2lWNubArHWmf3FIHbfcQ` costs 1 unit per page of 50. `videos?part=contentDetails`
+  costs 1 unit per 50 ids. `search` costs 100 units and is a fallback only. The daily quota is
+  10,000 units.
+
+Highlight titles come in these shapes, all handled by `parseTitle` in `src/lib/youtube.ts`:
+
+- `HAWKS at TRAIL BLAZERS | FULL GAME HIGHLIGHTS | December 12, 2026`
+- `EXTENDED: KNICKS at HEAT | FULL GAME HIGHLIGHTS | December 12, 2026`
+- `ROCKETS AT NUGGETS | EMIRATES NBA CUP 🏆 | FULL GAME HIGHLIGHTS | November 20, 2026` (extra
+  segment, uppercase `AT`)
+- `SPURS vs CELTICS | EMIRATES NBA CUP CHAMPIONSHIP 🏆 | FULL GAME HIGHLIGHTS |` (neutral site,
+  no date)
+- `NUGGETS at LAKERS | NBA PRESEASON FULL GAME HIGHLIGHTS | October 16, 2026`
+- `NBA's Top 10 Plays of the Night | December 12, 2026`
+
+`matchVideos` in `src/lib/match.ts` pairs a title with a game by the two teams (order ignored) and
+the title's date, or by publish time within 36 hours of the tip when the title has no date. A
+nickname typo within two edits resolves when one team is closest (the channel once wrote
+`PELCIANS`). `src/lib/fixtures/youtube-titles.json` holds every highlight title from the 2026-27
+season so far, and a test parses all of them.
+
+## Data
+
+`src/lib/server/db/schema.ts`. Migrations are in `drizzle/` and run with `npm run db:migrate`.
+
+| Table | Holds |
+|---|---|
+| `team` | The 30 teams keyed by ESPN id, with abbreviation, names, conference, division, colors, and logo URL. |
+| `game` | One row per ESPN event: `date` (the US date ESPN groups it under), `tip_utc`, teams, `status` (`scheduled`, `live`, `final`, `other`), scores, records, `headline` (a spoiler), `label` (NBA Cup round, international game), `season` (2027 for 2026-27), and `season_type` (ESPN's: 1 preseason, 2 regular season, higher values after the regular season). |
+| `video` | One row per highlight: `game_id` (null for the Top 10), `kind` (`full`, `extended`, `top10`), `youtube_id` (unique), title, publish time, thumbnail, `duration_s`, and `date`. One video per game and kind, and one Top 10 per date. |
+| `sync_run` | Every cron and backfill run: `kind` (`scores`, `videos`, `schedule`, `backfill`), start and finish, `ok`, and `detail` JSON (days, games, pages, videos matched, games searched, quota used, errors). |
+
+Pure logic lives in `src/lib` with tests: `espn.ts` (scoreboard and teams parsing), `youtube.ts`
+(titles, pages, durations), `match.ts`, `night.ts` (ordering, queue, labels, the stale line), and
+`dates.ts`. Server code in `src/lib/server` only fetches, upserts, and queries.
+
+## Freshness
+
+| Route | Caller | Does |
+|---|---|---|
+| `GET /api/cron/sync` | GitHub Actions every 30 minutes from 02:00 to 16:30 UTC and at 20:00 UTC (`.github/workflows/sync.yml`); Vercel cron at 12:00 UTC as the backstop | ESPN for yesterday and today. Then the playlist, newest first, until it passes the oldest final from the last 3 days that still lacks a `full` video, at most 10 pages. Then durations for new videos and the search fallback. |
+| `GET /api/cron/schedule` | Vercel cron at 11:00 UTC | ESPN for today and the next 7 days, so future dates show tip times. |
+| `GET /api/cron/backfill?from=&to=` | By hand | Teams, every date from `from` (default 2026-10-01) to `to` (default today), the playlist back to `from` (at most 80 pages), durations, and up to 10 searches. Idempotent. |
+| `GET /api/health` | Anyone | Counts, the newest sync run, and the share of regular-season and playoff finals with a `full` video. |
+
+The cron and backfill routes need `Authorization: Bearer $CRON_SECRET`. Vercel's Hobby plan runs a
+cron at most once a day, which is why GitHub Actions makes the half-hourly calls. The workflow
+reads the repo secret `CRON_SECRET`.
+
+Quota rules. Keep them when you change the sync.
+
+- The search fallback runs for at most 10 games per run, only for finals with `season_type` 2 or
+  more that tipped over 36 hours ago, only within the last 7 days in the cron sync, and never for a
+  game searched in the last 24 hours. The searched game ids are read back from `sync_run.detail`.
+- A normal day costs about 2 to 5 units per sync run. The 2026-12-13 backfill cost 165 units
+  (54 pages, 11 duration calls, 1 search).
+- Never call `search` in a loop without these limits. Each call is 100 units.
+
+When the newest successful sync is over 2 hours old inside the sync window (02:00 to 16:59 UTC),
+the night page shows "Last updated N h ago".
+
+To run the backfill or a sync by hand:
+
+```sh
+node --env-file=.env -e "fetch('https://recap.weathertop.dev/api/cron/backfill', { headers: { authorization: 'Bearer ' + process.env.CRON_SECRET } }).then((r) => r.json()).then((j) => console.log(j.ok, j.detail.games, j.detail.quota))"
+gh workflow run sync.yml --repo liamjsc/recap
 ```
-recap/
-├── frontend/           # React SPA
-│   └── src/
-│       ├── components/
-│       ├── pages/
-│       ├── api/
-│       └── types/
-├── backend/            # Express API
-│   ├── src/
-│   │   ├── config/      # Environment validation
-│   │   ├── db/          # Database pool, queries, seeds, repositories
-│   │   ├── middleware/  # Request logging, error handling
-│   │   ├── routes/      # API endpoints
-│   │   ├── services/    # YouTube, NBA, video discovery, schedule sync
-│   │   ├── scripts/     # CLI scripts for sync operations
-│   │   └── types/       # TypeScript interfaces
-│   └── migrations/      # node-pg-migrate files
-└── claude/prd/tasks/    # Implementation task definitions
+
+## Pages
+
+- `/` shows the most recent US date with a final. `/d/YYYY-MM-DD` shows any date, including future
+  dates (tip times) and dates with no games (next game). A night over a week old gets an
+  off-season note.
+- `/watch/YYYY-MM-DD` is Play the night. It uses the YouTube IFrame API (`src/lib/yt.ts`) to load
+  the next video when one ends. N, P, and Space control it.
+- `/t/abbr` is a team page with ESPN abbreviations in lowercase (`/t/gs`, `/t/utah`). `/teams`
+  lists all 30. `/g/<ESPN event id>` is one game.
+- `/ui` switches the design direction.
+
+Game order on a night and in the queue: followed teams first, then finals by smallest margin, then
+live games, then scheduled games by tip time. Play the night ends with the Top 10.
+
+## Spoiler shield and preferences
+
+Scores, records, headlines, and win marks are hidden by default everywhere, including records on
+scheduled games, because a record gives away the previous night's result. Share titles and
+descriptions never carry a score.
+
+Preferences live in the browser, never in the database:
+
+| Where | Key | Holds |
+|---|---|---|
+| Cookie | `recap_follow` | Followed team abbreviations, comma-separated |
+| Cookie | `recap_scores` | `hidden` or `shown`, set by the header switch |
+| Cookie | `recap_cut` | `full` or `extended`, set on the watch page |
+| Cookie | `recap_ui` | `a`, `b`, or `c`, set by `?ui=` |
+| sessionStorage | `recap_revealed` | Game ids revealed by a tap this session |
+
+Cookies let the server render the right order and shield on first paint. `src/lib/prefs.svelte.ts`
+holds them in a `Prefs` class provided through Svelte context. Never make it a module-level
+singleton, because the server would share it across requests. Session reveals load after
+hydration in `+layout.svelte`.
+
+## Design
+
+Direction A, Broadcast, is the default: arena dark, Barlow Condensed and Barlow, amber LED scores,
+and team-color stripes. Hidden scores render as unlit amber `88`s on the score bug. That shield is
+the product's signature, so keep it. Every color and font is a token in `src/app.css`. Under a
+light system scheme, A's page turns light while the board (score bug, video frames, empty-game
+panels) stays dark. Board text uses the `--board-*` tokens and lit digits use `--led-on`.
+
+Directions B (Sports page) and C (Theater) stay reachable through `/ui` and `?ui=b` or `?ui=c`. They
+are single-scheme. `hooks.server.ts` stamps the direction on `<html data-ui>`, so its tokens
+apply on first paint. Team logos come from ESPN's image resizer. Logos on the board always use the
+dark-background art. Logos on the page switch with the scheme (`TeamLogo.svelte`).
+
+Phone width never scrolls sideways.
+
+## Commands
+
+```sh
+npm run dev          # http://localhost:5173, against the live database
+npm test             # Vitest
+npm run check        # svelte-check
+npm run db:generate  # write a migration from schema.ts
+npm run db:migrate   # apply migrations to Neon
+node scripts/env-push.mjs  # copy the .env keys listed in .env.example to Vercel production
 ```
 
-## Key Commands
+`.env` holds `DATABASE_URL`, `YOUTUBE_API_KEY`, and `CRON_SECRET`. Never print them. The Neon URL
+contains `&`, so use `node --env-file=.env` rather than `source .env`. Install packages with
+`npx npm@11.21.1 install`, because npm 11.4 crashes.
 
-### Backend
-```bash
-cd backend
-npm run dev             # Start dev server (ts-node-dev)
-npm run build           # Compile TypeScript
-npm run typecheck       # Type checking only
-npm run migrate         # Run migrations up
-npm run migrate:down    # Rollback migration
-npm run db:seed         # Seed NBA teams
-npm run db:test         # Test database connection
-npm run sync:schedule   # Sync NBA schedule (upcoming week)
-npm run sync:videos     # Discover highlight videos (limit: 10)
-```
+## Deploy
 
-### Frontend
-```bash
-cd frontend
-npm run dev          # Start Vite dev server
-npm run build        # Production build
-npm run typecheck    # Type checking only
-```
+Pushing to `master` deploys to production through Vercel's Git integration. Wait for it with
+`node ~/code/26/isengard/scripts/deploy-wait.mjs recap <sha>`. Never run `vercel deploy`. Vercel
+commands need `--scope liamjscs-projects`. Work in a git worktree, not the primary checkout, and
+rebase onto `origin/master` before you push.
 
-## Database Schema
+## Known traps
 
-### Tables (in migration order)
-1. **teams** - 30 NBA teams with conference/division (seeded)
-2. **games** - Game schedule with foreign keys to teams
-3. **videos** - YouTube highlight videos linked to games (1:1)
-4. **job_history** - Cron job execution logs
-
-### Key Constraints
-- `games.home_team_id != games.away_team_id`
-- `games.status IN ('scheduled', 'in_progress', 'finished')`
-- `teams.conference IN ('Western', 'Eastern')`
-- `videos.game_id` is unique (one video per game)
-- `videos.duration_seconds > 0`
-
-## Environment Variables
-
-### Backend (.env)
-```
-NODE_ENV=development
-PORT=3001
-DATABASE_URL=postgresql://...           # Neon connection string (configured)
-ADMIN_API_KEY=dev-admin-key-12345      # For admin endpoints
-YOUTUBE_API_KEY=AIzaSy...              # YouTube Data API v3 (configured)
-NBA_API_URL=https://api.balldontlie.io/v1
-NBA_API_KEY=your_key_here              # Get free key at app.balldontlie.io
-CORS_ORIGINS=http://localhost:5173
-LOG_LEVEL=debug
-```
-
-### Frontend (.env)
-```
-VITE_API_URL=http://localhost:3001
-VITE_ENABLE_EMBED=true
-```
-
-## API Endpoints
-
-### Public API
-- `GET /health` - Health check with DB status
-- `GET /api/teams` - List all 30 NBA teams
-- `GET /api/teams/:id` - Single team details
-- `GET /api/teams/abbr/:abbreviation` - Team by abbreviation
-- `GET /api/teams/:id/games` - Games for a team
-- `GET /api/games?date=YYYY-MM-DD` - Games by date
-- `GET /api/games?startDate=X&endDate=Y` - Games by date range
-- `GET /api/games/:id` - Single game with video
-
-### Admin API (requires X-Admin-API-Key header)
-- `GET /api/admin/health` - Database stats and service status
-- `POST /api/admin/sync/schedule` - Sync game schedules (body: {range: 'today'|'yesterday'|'upcoming'})
-- `POST /api/admin/sync/scores` - Update live scores
-- `POST /api/admin/sync/videos` - Discover videos (body: {scope: 'recent'|'yesterday', limit: 20})
-- `POST /api/admin/sync/videos/:gameId` - Discover video for specific game
-- `POST /api/admin/refresh/video-stats` - Refresh video view counts
-
-## Services & Repositories
-
-### Repositories (src/db/repositories/)
-- **teamsRepository** - CRUD for teams, findByConference, findByAbbreviation
-- **gamesRepository** - findByDateRange, findByTeamId, findByStatus, CRUD
-- **videosRepository** - findByGameId, findByYoutubeVideoId, findVerified, CRUD
-
-### Services (src/services/)
-- **youtubeService** - Search highlights, get video details, verify channels, parse duration
-- **nbaService** - Fetch schedules from balldontlie.io, get games by date/team
-- **videoDiscoveryService** - Auto-discover and save highlight videos for finished games
-- **scheduleSyncService** - Sync NBA schedules, update scores, manage game data
-
-## Implementation Progress
-
-### ✅ Completed
-- [x] **Phase 0**: Infrastructure setup (monorepo, boilerplate, env config, DB connection)
-- [x] **Phase 1**: Database foundation (migrations, seeds, repositories)
-  - 4 migrations created and run
-  - 30 NBA teams seeded
-  - Full repository layer with CRUD operations
-- [x] **Phase 2**: Backend API routes
-  - Teams API (list, get by ID, get by abbreviation, get games)
-  - Games API (by date, date range, with videos)
-  - All endpoints tested and working
-- [x] **Phase 3**: External API integrations
-  - YouTube Data API v3 client implemented
-  - NBA schedule API client (balldontlie.io)
-  - Video discovery service with verified channel detection
-  - Schedule sync service with date range support
-  - Admin endpoints for all sync operations
-- [x] **Phase 4**: Automated cron jobs (SKIPPED - using manual sync scripts)
-- [x] **Phase 5**: Frontend UI implementation
-  - HomePage with team grid and date picker
-  - TeamPage with game list and video thumbnails
-  - DatePage with game list and date navigation
-  - Layout with header navigation, mobile menu, team search
-  - User preferences (localStorage) for recent teams
-
-### ✅ Completed (continued)
-- [x] **Phase 6**: Vercel deployment
-  - Full-stack deployed to https://recap-ebon.vercel.app
-  - Frontend served from root, backend API via serverless functions
-  - Environment variables configured in Vercel dashboard
-
-### ⏳ Pending
-- [ ] **Phase 7**: Monitoring & operations
-- [ ] NBA API key setup (get free key at app.balldontlie.io)
-
-## Current State
-
-### Database
-- ✅ 30 NBA teams seeded
-- ✅ Ready to receive game data
-- ✅ Migrations all applied
-
-### Backend
-- ✅ API server running on port 3001
-- ✅ All public endpoints functional
-- ✅ Admin endpoints secured with API key
-- ✅ YouTube API integrated and ready
-- ✅ NBA schedule API integrated
-
-### Frontend
-- ✅ All pages implemented (Home, Team, Date)
-- ✅ Components: Hero, TeamGrid, TeamCard, DatePicker, GameCard, VideoThumbnail
-- ✅ Navigation with mobile menu and team search
-- ✅ User preferences stored in localStorage
-
-## Quick Start for New Agents
-
-1. **Sync game data**: `cd backend && npm run sync:schedule`
-2. **Discover videos**: `cd backend && npm run sync:videos`
-3. **Test APIs**:
-   - `curl http://localhost:3001/api/teams`
-   - `curl http://localhost:3001/api/games?date=2024-12-15`
-4. **Start dev servers**:
-   - Backend: `cd backend && npm run dev`
-   - Frontend: `cd frontend && npm run dev`
-
-## Task Definitions
-Detailed task breakdowns are in `./claude/prd/tasks/phase-X/###-task_slug.md`
-
-## Notes for Agents
-- Database uses snake_case columns, API responses use camelCase
-- Neon requires SSL (`ssl: { rejectUnauthorized: false }`)
-- Frontend Vite proxy forwards `/api` to backend in dev
-- Use repositories from `src/db/repositories` for all database operations
-- Admin routes require `X-Admin-API-Key` header matching `ADMIN_API_KEY` env var
-- YouTube API key is configured and working
-- balldontlie.io requires API key (get free at app.balldontlie.io)
-
-## Code Style Preferences
-- **Prefer functional patterns over imperative loops**: Use `.forEach()`, `.map()`, `.filter()`, `.reduce()` instead of `for...of` or `for` loops
-- API responses return arrays directly (e.g., `GET /api/teams` returns `Team[]`, not `{ teams: Team[] }`)
-
-## Deployment
-
-### Auto-deploy via Git
-The app is deployed to Vercel at https://recap-ebon.vercel.app. Run `vercel --prod` to deploy (git push doesn't auto-deploy).
-
-### Vercel Config
-- Frontend: Vite build from `frontend/` to `frontend/dist`
-- Backend: Serverless function at `api/index.ts` that imports `backend/src/app`
-
-### Agent Responsibilities
-When making code changes:
-1. Run `npm run typecheck` in both `frontend/` and `backend/` to verify changes
-2. Commit changes with descriptive messages
-3. Push to `master` to deploy
-
-### Commit Convention
-Use conventional commit messages:
-- `fix:` for bug fixes
-- `feat:` for new features
-- `refactor:` for code improvements
-- `docs:` for documentation updates
+- Headless Chrome stalls YouTube playback after about 45 seconds, so a test cannot wait for a
+  video to end. Post the embed's own `onStateChange` message (`info: 0`) from inside the YouTube
+  frame instead.
+- The NBA Cup final carries no team record, because it does not count in the standings.
+- ESPN's scoreboard includes All-Star events with teams outside the 30. `parseScoreboard` skips
+  them.
+- The channel sometimes posts no full-game highlight for a game (Rockets at Clippers,
+  2026-12-10). The card then says "No highlight posted".

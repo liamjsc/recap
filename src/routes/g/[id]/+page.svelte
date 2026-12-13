@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import Player from '$lib/components/Player.svelte';
 	import ScoreBug from '$lib/components/ScoreBug.svelte';
+	import ShareMeta from '$lib/components/ShareMeta.svelte';
 	import TeamLogo from '$lib/components/TeamLogo.svelte';
 	import { formatDate, missingHighlight, pickCut, type Cut } from '$lib/night';
 	import { usePrefs } from '$lib/prefs.svelte';
@@ -18,17 +18,7 @@
 	const image = $derived((game.full ?? game.extended)?.thumbnailUrl);
 </script>
 
-<svelte:head>
-	<title>recap · {title}</title>
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content="Full-game highlights from the NBA, with the score hidden until you ask." />
-	<meta property="og:url" content={page.url.href} />
-	<meta property="og:type" content="video.other" />
-	{#if image}
-		<meta property="og:image" content={image} />
-		<meta name="twitter:card" content="summary_large_image" />
-	{/if}
-</svelte:head>
+<ShareMeta {title} description="Full-game highlights from the NBA, with the score hidden until you ask." {image} />
 
 <nav class="crumbs">
 	<a href="/d/{game.date}">← {formatDate(game.date)}</a>

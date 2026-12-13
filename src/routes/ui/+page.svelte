@@ -4,7 +4,7 @@
 	let { data } = $props();
 </script>
 
-<svelte:head><title>recap · Design directions</title></svelte:head>
+<svelte:head><title>Design directions · recap</title></svelte:head>
 
 <h1>Design directions</h1>
 <p class="lede">Each link opens the night page in that direction and remembers it in this browser.</p>

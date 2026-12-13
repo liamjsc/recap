@@ -12,7 +12,7 @@
 	);
 </script>
 
-<svelte:head><title>recap · Teams</title></svelte:head>
+<svelte:head><title>Teams · recap</title></svelte:head>
 
 <h1>Teams</h1>
 <p class="lede">Follow a team and its games come first on every night.</p>
