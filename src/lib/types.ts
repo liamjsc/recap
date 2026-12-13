@@ -54,6 +54,7 @@ export interface SyncDetail {
 	videosSeen?: number;
 	videosMatched?: number;
 	durations?: number;
+	unmatched?: string[];
 	searched?: string[];
 	quota?: number;
 	errors?: string[];

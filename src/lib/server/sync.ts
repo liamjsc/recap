@@ -3,6 +3,7 @@ import { compact, dateRange } from '$lib/dates';
 import { ESPN, parseScoreboard, parseTeams } from '$lib/espn';
 import type { SyncDetail, SyncKind, UsDate } from '$lib/types';
 import { db, schema } from './db';
+import { syncVideos } from './videos';
 
 async function getJson(url: string): Promise<unknown> {
 	const res = await fetch(url);
@@ -111,10 +112,18 @@ export async function syncDays(dates: UsDate[], detail: SyncDetail): Promise<voi
 	detail.games = (detail.games ?? 0) + counts.reduce((a, b) => a + b, 0);
 }
 
+/**
+ * Loads teams, every game from `from` to `to`, and the playlist back to `from` (at most 80 pages),
+ * then durations and up to 10 searches for the season's unmatched finals.
+ */
 export function backfill(from: UsDate, to: UsDate) {
 	return recordRun('backfill', async (detail) => {
 		await syncTeams();
 		await syncDays(dateRange(from, to), detail);
+		await syncVideos(
+			{ stopBefore: new Date(`${from}T00:00:00Z`), pageCap: 80, searchNewerThan: null },
+			detail
+		);
 		if (detail.errors?.length) throw new Error(`${detail.errors.length} days failed`);
 	});
 }
