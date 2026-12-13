@@ -1,5 +1,5 @@
 import { DIVISIONS } from './divisions';
-import type { Team } from './types';
+import type { Game, GameStatus, Team, UsDate } from './types';
 
 export const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 
@@ -39,4 +39,79 @@ export function parseTeams(json: unknown): Team[] {
 	const teams = leagues?.[0]?.teams?.map((entry) => toTeam(entry.team)) ?? [];
 	if (teams.length !== 30) throw new Error(`Expected 30 ESPN teams, got ${teams.length}`);
 	return teams;
+}
+
+interface EspnCompetitor {
+	homeAway: 'home' | 'away';
+	team: EspnTeam;
+	score?: string;
+	records?: { type?: string; summary: string }[];
+}
+
+interface EspnEvent {
+	id: string;
+	date: string;
+	season: { year: number; type: number };
+	competitions: {
+		competitors: EspnCompetitor[];
+		status: { type: { name: string; state: 'pre' | 'in' | 'post'; completed: boolean } };
+		notes?: { headline?: string }[];
+		headlines?: { description?: string }[];
+	}[];
+}
+
+export function toStatus(type: { name: string; state: string; completed: boolean }): GameStatus {
+	if (type.completed) return 'final';
+	if (type.state === 'in') return 'live';
+	if (type.state === 'pre' && type.name === 'STATUS_SCHEDULED') return 'scheduled';
+	return 'other';
+}
+
+function score(c: EspnCompetitor, status: GameStatus): number | null {
+	if (status !== 'final' && status !== 'live') return null;
+	const n = Number(c.score);
+	return Number.isFinite(n) ? n : null;
+}
+
+function record(c: EspnCompetitor): string | null {
+	return (c.records?.find((r) => r.type === 'total') ?? c.records?.[0])?.summary ?? null;
+}
+
+function cleanHeadline(text: string | undefined): string | null {
+	const trimmed = text?.replace(/^[\s—–-]+/, '').trim();
+	return trimmed || null;
+}
+
+/**
+ * ESPN `/scoreboard?dates=YYYYMMDD` to game rows. `date` is the date that was asked for. Events
+ * without two of the 30 teams (the All-Star Game, Rising Stars) are skipped.
+ */
+export function parseScoreboard(json: unknown, date: UsDate): Game[] {
+	const events = (json as { events?: EspnEvent[] }).events ?? [];
+	return events.flatMap((e) => {
+		const c = e.competitions[0];
+		const home = c.competitors.find((x) => x.homeAway === 'home');
+		const away = c.competitors.find((x) => x.homeAway === 'away');
+		if (!home || !away || !DIVISIONS[home.team.abbreviation] || !DIVISIONS[away.team.abbreviation])
+			return [];
+		const status = toStatus(c.status.type);
+		return [
+			{
+				id: e.id,
+				date,
+				tipUtc: new Date(e.date),
+				homeId: home.team.id,
+				awayId: away.team.id,
+				status,
+				homeScore: score(home, status),
+				awayScore: score(away, status),
+				homeRecord: record(home),
+				awayRecord: record(away),
+				headline: status === 'final' ? cleanHeadline(c.headlines?.[0]?.description) : null,
+				label: c.notes?.[0]?.headline?.trim() || null,
+				season: e.season.year,
+				seasonType: e.season.type
+			}
+		];
+	});
 }
