@@ -36,7 +36,7 @@
 		font-weight: 700;
 		font-size: 1.6rem;
 		letter-spacing: 0.02em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		text-decoration: none;
 		line-height: 1;
 	}

@@ -89,6 +89,7 @@
 		padding: 0.1rem 0.4rem;
 		border-radius: 4px;
 		background: rgb(6 8 12 / 0.85);
+		color: #f4f5f7;
 		font-family: var(--display);
 		font-weight: 600;
 		font-size: 0.95rem;

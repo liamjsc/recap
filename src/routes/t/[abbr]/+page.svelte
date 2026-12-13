@@ -120,7 +120,7 @@
 		font-family: var(--display);
 		font-weight: 600;
 		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--accent);
 		font-size: 0.9rem;
 	}
@@ -129,7 +129,7 @@
 		font-family: var(--display);
 		font-size: clamp(2rem, 7vw, 3.2rem);
 		line-height: 0.95;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	.actions {
 		display: flex;
@@ -166,7 +166,7 @@
 	.k {
 		font-family: var(--display);
 		font-weight: 600;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.08em;
 		color: var(--muted);
 		margin-right: 0.6rem;
@@ -210,7 +210,7 @@
 	h2 {
 		margin: 1.75rem 0 0.5rem;
 		font-family: var(--display);
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.06em;
 		font-size: 1.3rem;
 	}
@@ -288,7 +288,7 @@
 	}
 	.result .live {
 		color: var(--live);
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	.none {
 		color: var(--muted);

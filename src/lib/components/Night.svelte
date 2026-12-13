@@ -12,8 +12,12 @@
 	} from '$lib/night';
 	import { usePrefs } from '$lib/prefs.svelte';
 	import type { UsDate } from '$lib/types';
+	import type { Ui } from '$lib/ui';
 	import DateStrip from './DateStrip.svelte';
 	import GameCard from './GameCard.svelte';
+	import Player from './Player.svelte';
+	import RowB from './RowB.svelte';
+	import TileC from './TileC.svelte';
 	import Top10Card from './Top10Card.svelte';
 
 	let {
@@ -23,7 +27,8 @@
 		strip,
 		nextDate,
 		today,
-		now
+		now,
+		ui
 	}: {
 		date: UsDate;
 		games: CardGame[];
@@ -32,6 +37,7 @@
 		nextDate: UsDate | null;
 		today: UsDate;
 		now: Date;
+		ui: Ui;
 	} = $props();
 
 	const prefs = usePrefs();
@@ -41,26 +47,44 @@
 		[...videos, ...(top10 ? [top10] : [])].reduce((sum, v) => sum + (v.durationS ?? 0), 0)
 	);
 	const firstTip = $derived(games.find((g) => g.status === 'scheduled')?.tipUtc);
+	const poster = $derived(
+		ordered.map((g) => pickCut(g, prefs.cut)).find((v) => v)?.thumbnailUrl ?? top10?.thumbnailUrl
+	);
 </script>
 
+{#snippet meta()}
+	{#if games.length === 0}
+		No games
+	{:else}
+		{games.length}
+		{games.length === 1 ? 'game' : 'games'}
+		{#if seconds}· {formatTotal(seconds)} of highlights{:else if firstTip}· first tip {formatTip(firstTip)}{/if}
+	{/if}
+{/snippet}
+
+{#if ui === 'c'}
+	<header class="hero" style:--poster={poster ? `url(${poster})` : 'none'}>
+		<div class="hero-text">
+			<p class="eyebrow">{nightLabel(date, today)}</p>
+			<h1>{formatDate(date)}</h1>
+			<p class="meta">{@render meta()}</p>
+			{#if videos.length}
+				<a class="play" href="/watch/{date}"><span aria-hidden="true"></span>Play the night</a>
+			{/if}
+		</div>
+	</header>
+{:else}
 <header class="night">
 	<div class="title">
 		<p class="eyebrow">{nightLabel(date, today)}</p>
 		<h1>{formatDate(date)}</h1>
-		<p class="meta">
-			{#if games.length === 0}
-				No games
-			{:else}
-				{games.length}
-				{games.length === 1 ? 'game' : 'games'}
-				{#if seconds}· {formatTotal(seconds)} of highlights{:else if firstTip}· first tip {formatTip(firstTip)}{/if}
-			{/if}
-		</p>
+		<p class="meta">{@render meta()}</p>
 	</div>
 	{#if videos.length}
 		<a class="play" href="/watch/{date}"><span aria-hidden="true"></span>Play the night</a>
 	{/if}
 </header>
+{/if}
 
 <DateStrip {date} {strip} {today} />
 
@@ -71,6 +95,30 @@
 			Next game <a href="/d/{nextDate}">{formatDate(nextDate, 'short')}</a>.
 		{/if}
 	</p>
+{:else if ui === 'b'}
+	<section class="paper" aria-label="Games">
+		{#if top10}
+			<article class="top10-row">
+				<div class="thumb"><Player video={top10} label="Top 10 plays of the night" sizes="(min-width: 760px) 260px, 140px" /></div>
+				<p><strong>Top 10</strong> plays of the night</p>
+			</article>
+		{/if}
+		{#each ordered as game (game.id)}
+			<RowB {game} {now} />
+		{/each}
+	</section>
+{:else if ui === 'c'}
+	<section class="tiles" aria-label="Games">
+		{#if top10}
+			<article class="top10-tile">
+				<Player video={top10} label="Top 10 plays of the night" sizes="(min-width: 760px) 640px, 100vw" />
+				<p><strong>Top 10 plays of the night</strong></p>
+			</article>
+		{/if}
+		{#each ordered as game (game.id)}
+			<TileC {game} {now} />
+		{/each}
+	</section>
 {:else}
 	<section class="grid" aria-label="Games">
 		{#if top10}<Top10Card video={top10} {date} />{/if}
@@ -95,7 +143,7 @@
 		font-weight: 600;
 		font-size: 0.95rem;
 		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--accent);
 	}
 	h1 {
@@ -104,7 +152,7 @@
 		font-weight: 700;
 		font-size: clamp(2.1rem, 7vw, 3.4rem);
 		line-height: 0.95;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.01em;
 	}
 	.meta {
@@ -123,7 +171,7 @@
 		font-weight: 700;
 		font-size: 1.2rem;
 		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		text-decoration: none;
 		box-shadow: 0 0 24px rgb(255 179 38 / 0.25);
 	}
@@ -144,5 +192,116 @@
 	.none {
 		margin: 2rem 0;
 		color: var(--muted);
+	}
+
+	:global([data-ui='b']) .night {
+		align-items: center;
+		padding-bottom: 0.75rem;
+		border-bottom: 3px double var(--fg);
+	}
+	:global([data-ui='b']) .eyebrow {
+		font-family: var(--body);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+	}
+	:global([data-ui='b']) h1 {
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		line-height: 1.05;
+	}
+	:global([data-ui='b']) .play {
+		border-radius: 2px;
+		box-shadow: none;
+		font-family: var(--body);
+		font-size: 1rem;
+		letter-spacing: 0.02em;
+	}
+	.paper {
+		margin: 0.5rem 0 3rem;
+		border-top: 1px solid var(--fg);
+	}
+	.top10-row {
+		display: grid;
+		grid-template-columns: 8.75rem 1fr;
+		gap: 0.9rem;
+		align-items: center;
+		padding: 0.85rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+	@media (min-width: 760px) {
+		.top10-row {
+			grid-template-columns: 16.25rem 1fr;
+		}
+	}
+	.top10-row p {
+		margin: 0;
+		font-family: var(--display);
+		font-size: 1.3rem;
+	}
+	.top10-row strong {
+		color: var(--accent);
+	}
+
+	.hero {
+		position: relative;
+		display: grid;
+		align-items: end;
+		min-height: min(68vh, 34rem);
+		margin: 0 -1rem 1rem;
+		padding: 1.5rem 1rem;
+		background:
+			linear-gradient(to top, var(--bg) 4%, rgb(5 5 6 / 0.55) 45%, rgb(5 5 6 / 0.15)),
+			linear-gradient(to right, rgb(5 5 6 / 0.85), transparent 70%),
+			var(--poster) center / cover no-repeat,
+			var(--surface);
+	}
+	@media (min-width: 82rem) {
+		.hero {
+			margin: 0 0 1rem;
+			border-radius: var(--radius);
+		}
+	}
+	.hero-text {
+		max-width: 36rem;
+	}
+	.hero .eyebrow {
+		color: var(--muted);
+		letter-spacing: 0.04em;
+		font-weight: 400;
+	}
+	.hero h1 {
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		font-size: clamp(2.2rem, 8vw, 4rem);
+	}
+	.hero .meta {
+		margin-bottom: 1.25rem;
+	}
+	.hero .play {
+		border-radius: 8px;
+		box-shadow: none;
+		font-family: var(--body);
+		font-weight: 600;
+		font-size: 1.1rem;
+		letter-spacing: 0;
+		padding: 0.85rem 1.6rem 0.85rem 1.3rem;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+		gap: 2rem 1.25rem;
+		margin: 1.5rem 0 3rem;
+	}
+	.top10-tile {
+		display: grid;
+		gap: 0.6rem;
+	}
+	.top10-tile :global(.frame) {
+		border-radius: var(--radius);
+	}
+	.top10-tile p {
+		margin: 0;
+		font-size: 1.05rem;
 	}
 </style>

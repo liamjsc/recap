@@ -88,7 +88,7 @@
 		font-family: var(--display);
 		font-weight: 600;
 		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--accent);
 	}
 	h1 {
@@ -100,7 +100,7 @@
 		font-family: var(--display);
 		font-size: clamp(1.8rem, 6vw, 2.8rem);
 		line-height: 1;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	h1 a {
 		display: inline-flex;
@@ -143,7 +143,7 @@
 		font-weight: 600;
 		font-size: 1rem;
 		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--muted);
 		cursor: pointer;
 	}

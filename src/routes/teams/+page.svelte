@@ -44,7 +44,7 @@
 		margin: 1.25rem 0 0.25rem;
 		font-family: var(--display);
 		font-size: 2.6rem;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		line-height: 1;
 	}
 	.lede {
@@ -61,7 +61,7 @@
 		margin: 0;
 		font-family: var(--display);
 		font-size: 1.6rem;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--accent);
 		letter-spacing: 0.06em;
 	}
@@ -69,7 +69,7 @@
 		margin: 1rem 0 0.4rem;
 		font-family: var(--display);
 		font-weight: 600;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.08em;
 		font-size: 0.9rem;
 		color: var(--muted);

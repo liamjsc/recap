@@ -39,13 +39,13 @@
 		font-size: 1.6rem;
 		line-height: 1;
 		color: var(--accent);
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	span {
 		font-family: var(--display);
 		font-weight: 600;
 		font-size: 1.05rem;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.05em;
 		color: var(--muted);
 	}

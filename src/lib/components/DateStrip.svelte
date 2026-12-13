@@ -56,7 +56,7 @@
 		padding: 0.35rem 0 0.3rem;
 		border: 1px solid transparent;
 		font-family: var(--display);
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	.day:hover {
 		border-color: var(--line);

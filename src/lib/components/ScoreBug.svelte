@@ -86,7 +86,7 @@
 	.state strong {
 		font-family: var(--display);
 		font-weight: 700;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.03em;
 	}
 	.abbr {
@@ -152,7 +152,7 @@
 	.hint {
 		font-size: 0.7rem;
 		color: var(--muted);
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.06em;
 	}
 </style>

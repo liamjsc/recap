@@ -182,7 +182,7 @@
 		font-family: var(--display);
 		font-size: clamp(2rem, 6vw, 2.8rem);
 		line-height: 1;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	.meta {
 		margin: 0;
@@ -232,7 +232,7 @@
 		margin: 0;
 		font-family: var(--display);
 		font-size: 2rem;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	.end button,
 	.controls button {
@@ -261,7 +261,7 @@
 		font-family: var(--display);
 		font-weight: 600;
 		font-size: 1.15rem;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -280,6 +280,11 @@
 	.keys {
 		color: var(--muted);
 		font-size: 0.8rem;
+	}
+	@media (hover: none) {
+		.keys {
+			display: none;
+		}
 	}
 	kbd {
 		padding: 0 0.3rem;
@@ -307,7 +312,7 @@
 		font-family: var(--display);
 		font-weight: 600;
 		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--muted);
 		cursor: pointer;
 	}
@@ -362,7 +367,7 @@
 		font-family: var(--display);
 		font-weight: 600;
 		font-size: 1.05rem;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		letter-spacing: 0.02em;
 	}
 	.score {

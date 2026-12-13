@@ -93,7 +93,7 @@
 		gap: 1rem;
 		font-family: var(--display);
 		color: var(--muted);
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 	}
 	.empty p {
 		margin: 0;
@@ -111,7 +111,7 @@
 		font-weight: 600;
 		font-size: 0.8rem;
 		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		pointer-events: none;
 	}
 	footer {
@@ -144,7 +144,7 @@
 		font-weight: 600;
 		font-size: 0.9rem;
 		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		text-transform: var(--display-case);
 		color: var(--muted);
 		cursor: pointer;
 	}
