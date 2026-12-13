@@ -50,7 +50,10 @@ async function walkUploads(stopBefore: Date | null, cap: number, detail: SyncDet
 	return all;
 }
 
-/** Matches uploads to games (all games near the uploads' dates unless `games` is given) and inserts new videos. */
+/**
+ * Matches uploads to games and inserts new videos. With `games` given (a search for one game),
+ * other games' highlights in the results are expected misses, so they are not reported.
+ */
 async function storeVideos(uploads: Upload[], detail: SyncDetail, games?: MatchGame[]): Promise<void> {
 	detail.videosSeen = (detail.videosSeen ?? 0) + uploads.length;
 	if (uploads.length === 0) return;
@@ -64,7 +67,7 @@ async function storeVideos(uploads: Upload[], detail: SyncDetail, games?: MatchG
 		db.select().from(team)
 	]);
 	const { videos, unmatched } = matchVideos(uploads, candidates, teams);
-	if (unmatched.length) detail.unmatched = [...(detail.unmatched ?? []), ...unmatched.map((u) => u.title)];
+	if (!games && unmatched.length) detail.unmatched = [...(detail.unmatched ?? []), ...unmatched.map((u) => u.title)];
 	if (videos.length === 0) return;
 	const inserted = await db.insert(video).values(videos).onConflictDoNothing().returning({ id: video.id });
 	detail.videosMatched = (detail.videosMatched ?? 0) + inserted.length;
