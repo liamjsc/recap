@@ -35,7 +35,7 @@
 		{#each sides as side (side.team.id)}
 			<span class="line" class:won={shown && resultFor(game, side.team.id) === 'W'}>
 				<TeamLogo team={side.team} size={20} dark={false} />
-				<span class="name">{side.team.location} <b>{side.team.name}</b></span>
+				<span class="name"><span class="loc">{side.team.location} </span><b>{side.team.name}</b></span>
 				{#if shown && side.record}<span class="rec">({side.record})</span>{/if}
 				{#if scored}
 					{#if shown}<span class="pts">{side.score}</span>{:else}<span class="bar" aria-hidden="true"></span>{/if}
@@ -47,7 +47,7 @@
 		{#if game.status === 'final'}Final{:else if game.status === 'live'}<span class="live">Live</span>{:else if game.status === 'scheduled'}{formatTip(
 				game.tipUtc
 			)}{:else}TBD{/if}
-		{#if scored && !shown}<span class="hint">Tap the box score</span>{/if}
+		{#if scored && !shown}<span class="hint">Tap for score</span>{/if}
 	</div>
 	<div class="notes">
 		{#if game.label}<p class="label">{game.label}</p>{/if}
@@ -126,6 +126,11 @@
 	}
 	.name b {
 		font-weight: 700;
+	}
+	@media (max-width: 759px) {
+		.loc {
+			display: none;
+		}
 	}
 	.rec {
 		color: var(--muted);
