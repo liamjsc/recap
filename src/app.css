@@ -1,29 +1,38 @@
-:root {
-	--bg: #f4f2ee;
-	--surface: #ffffff;
-	--fg: #16181d;
-	--muted: #5d626c;
-	--line: #dedad2;
-	--accent: #d4561a;
-	--display: system-ui, sans-serif;
-	--body: system-ui, sans-serif;
-	color-scheme: light;
-}
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #0f1115;
-		--surface: #181b21;
-		--fg: #eef0f3;
-		--muted: #9aa1ad;
-		--line: #2a2f38;
-		--accent: #f26b1d;
-		color-scheme: dark;
-	}
+/* Broadcast: an arena at night. The scoreboard is the one lit thing, so amber is reserved for
+   scores, live state, and the Play button. Team colors appear only as stripes. */
+:root {
+	--bg: #0a0d13;
+	--surface: #131924;
+	--surface-2: #1b2331;
+	--fg: #eef1f5;
+	--muted: #8b95a7;
+	--line: #252e3d;
+	--accent: #ffb326;
+	--accent-ink: #1a1203;
+	--live: #ff4d4d;
+	--board: #06080c;
+	--led-off: rgb(255 179 38 / 0.22);
+	--focus: #7cc4ff;
+	--display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+	--body: 'Barlow', system-ui, sans-serif;
+	--radius: 10px;
+	--small: 0.875rem;
+	color-scheme: dark;
 }
 
 * {
 	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -31,4 +40,40 @@ body {
 	background: var(--bg);
 	color: var(--fg);
 	font-family: var(--body);
+	line-height: 1.4;
+	overflow-x: hidden;
+}
+
+a {
+	color: inherit;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+img {
+	max-width: 100%;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+		animation: none !important;
+	}
 }
