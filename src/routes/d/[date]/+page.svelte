@@ -6,6 +6,6 @@
 	let { data } = $props();
 </script>
 
-<ShareMeta {...nightShare(data.date, 'Highlights', data.games, data.top10)} />
+<ShareMeta {...nightShare(data.date, 'NBA highlights', data.games, data.top10)} />
 
 <Night {...data} />
