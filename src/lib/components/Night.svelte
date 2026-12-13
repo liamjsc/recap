@@ -28,7 +28,8 @@
 		nextDate,
 		today,
 		now,
-		ui
+		ui,
+		stale
 	}: {
 		date: UsDate;
 		games: CardGame[];
@@ -38,6 +39,7 @@
 		today: UsDate;
 		now: Date;
 		ui: Ui;
+		stale: string | null;
 	} = $props();
 
 	const prefs = usePrefs();
@@ -60,6 +62,7 @@
 		{games.length === 1 ? 'game' : 'games'}
 		{#if seconds}· {formatTotal(seconds)} of highlights{:else if firstTip}· first tip {formatTip(firstTip)}{/if}
 	{/if}
+	{#if stale}<span class="stale">· {stale}</span>{/if}
 {/snippet}
 
 {#if ui === 'c'}
@@ -158,6 +161,9 @@
 	.meta {
 		margin: 0;
 		color: var(--muted);
+	}
+	.stale {
+		white-space: nowrap;
 	}
 	.play {
 		display: inline-flex;

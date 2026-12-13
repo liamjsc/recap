@@ -1,11 +1,11 @@
-import { and, asc, desc, eq, gt, gte, lte, max, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lte, max, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { addDays } from '$lib/dates';
 import type { CardGame, DayCount, VideoLite } from '$lib/night';
 import type { UsDate } from '$lib/types';
 import { db, schema } from './db';
 
-const { game, team, video } = schema;
+const { game, team, video, syncRun } = schema;
 const home = alias(team, 'home');
 const away = alias(team, 'away');
 const fullCut = alias(video, 'full_cut');
@@ -131,4 +131,13 @@ export async function loadTeam(abbr: string) {
 		'desc'
 	);
 	return { team: row, games };
+}
+
+/** When the newest successful score, video, or backfill run finished. The schedule pull does not count. */
+export async function lastSyncAt(): Promise<Date | null> {
+	const [row] = await db
+		.select({ at: max(syncRun.finishedAt) })
+		.from(syncRun)
+		.where(and(eq(syncRun.ok, true), inArray(syncRun.kind, ['scores', 'videos', 'backfill'])));
+	return row?.at ?? null;
 }

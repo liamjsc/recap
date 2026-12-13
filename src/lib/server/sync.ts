@@ -1,9 +1,9 @@
 import { eq, sql } from 'drizzle-orm';
-import { compact, dateRange } from '$lib/dates';
+import { addDays, compact, dateRange, usDate } from '$lib/dates';
 import { ESPN, parseScoreboard, parseTeams } from '$lib/espn';
 import type { SyncDetail, SyncKind, UsDate } from '$lib/types';
 import { db, schema } from './db';
-import { syncVideos } from './videos';
+import { oldestUnmatchedFinal, syncVideos } from './videos';
 
 async function getJson(url: string): Promise<unknown> {
 	const res = await fetch(url);
@@ -124,6 +124,35 @@ export function backfill(from: UsDate, to: UsDate) {
 			{ stopBefore: new Date(`${from}T00:00:00Z`), pageCap: 80, searchNewerThan: null },
 			detail
 		);
+		if (detail.errors?.length) throw new Error(`${detail.errors.length} days failed`);
+	});
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The half-hourly sync: ESPN for yesterday and today, then the playlist back past the oldest
+ * final from the last 3 days that still lacks a full-game video (at most 10 pages), durations,
+ * and the search fallback for finals from the last 7 days. Each half records its own run.
+ */
+export async function runSync(now = new Date()) {
+	const today = usDate(now);
+	const scores = await recordRun('scores', async (detail) => {
+		await syncDays([addDays(today, -1), today], detail);
+		if (detail.errors?.length) throw new Error(`${detail.errors.length} days failed`);
+	});
+	const videos = await recordRun('videos', async (detail) => {
+		const stopBefore = await oldestUnmatchedFinal(today);
+		await syncVideos({ stopBefore, pageCap: 10, searchNewerThan: new Date(now.getTime() - 7 * DAY) }, detail);
+	});
+	return { ok: scores.ok && videos.ok, scores: scores.detail, videos: videos.detail };
+}
+
+/** The daily schedule pull: today and the next 7 days, so future dates show tip times. */
+export function runSchedule(now = new Date()) {
+	const today = usDate(now);
+	return recordRun('schedule', async (detail) => {
+		await syncDays(dateRange(today, addDays(today, 7)), detail);
 		if (detail.errors?.length) throw new Error(`${detail.errors.length} days failed`);
 	});
 }

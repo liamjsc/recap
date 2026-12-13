@@ -9,6 +9,7 @@ import {
 	orderGames,
 	pickCut,
 	resultFor,
+	staleLine,
 	type CardGame,
 	type TeamLite
 } from './night';
@@ -121,5 +122,22 @@ describe('buildQueue', () => {
 	it('follows the chosen cut and puts followed teams first', () => {
 		const queue = buildQueue([blowout, close], null, ['Hblowout'], 'extended');
 		expect(queue.map((q) => q.video.youtubeId)).toEqual(['b', 'cx']);
+	});
+});
+
+describe('staleLine', () => {
+	const at = (iso: string) => new Date(iso);
+
+	it('stays quiet while syncs are recent', () => {
+		expect(staleLine(at('2026-12-13T10:00:00Z'), at('2026-12-13T11:30:00Z'))).toBeNull();
+	});
+
+	it('speaks up inside the window once the newest sync is over 2 hours old', () => {
+		expect(staleLine(at('2026-12-13T07:10:00Z'), at('2026-12-13T10:20:00Z'))).toBe('Last updated 3 h ago');
+	});
+
+	it('stays quiet outside the window, when no sync is scheduled', () => {
+		expect(staleLine(at('2026-12-13T16:30:00Z'), at('2026-12-13T19:00:00Z'))).toBeNull();
+		expect(staleLine(at('2026-12-12T20:00:00Z'), at('2026-12-13T01:30:00Z'))).toBeNull();
 	});
 });

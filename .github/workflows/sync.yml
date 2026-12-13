@@ -1,0 +1,23 @@
+name: Sync
+
+# Vercel's Hobby plan runs a cron at most once a day, so this calls the sync every 30 minutes
+# through the morning after games (02:00 to 16:30 UTC) and once at 20:00 UTC. Vercel's own daily
+# cron at 12:00 UTC is the backstop. Run it by hand with `gh workflow run sync.yml`.
+on:
+  schedule:
+    - cron: '*/30 2-16 * * *'
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS --fail-with-body --max-time 300 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://recap.weathertop.dev/api/cron/sync \
+            | jq -c '{ok, scores: {games: .scores.games, errors: .scores.errors}, videos: {pages: .videos.pages, matched: .videos.videosMatched, searched: .videos.searched, quota: .videos.quota, errors: .videos.errors}}'

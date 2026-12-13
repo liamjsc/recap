@@ -163,3 +163,15 @@ export function buildQueue(
 	});
 	return top10 ? [...items, { key: 'top10', kind: 'top10', video: top10 }] : items;
 }
+
+/**
+ * The quiet line the night page shows when data is stale: only inside the sync window
+ * (02:00 to 16:59 UTC, when GitHub Actions calls the sync every 30 minutes) and only once the
+ * newest sync is over 2 hours old.
+ */
+export function staleLine(lastSync: Date | null, now: Date): string | null {
+	const hour = now.getUTCHours();
+	if (!lastSync || hour < 2 || hour > 16) return null;
+	const age = now.getTime() - lastSync.getTime();
+	return age > 2 * HOUR ? `Last updated ${Math.floor(age / HOUR)} h ago` : null;
+}
