@@ -252,6 +252,7 @@
 		padding: 0 0.25rem;
 		border-radius: 3px;
 		background: rgb(6 8 12 / 0.85);
+		color: #f4f5f7;
 		font-size: 0.7rem;
 		font-variant-numeric: tabular-nums;
 	}
@@ -285,6 +286,11 @@
 	}
 	.result .off {
 		color: var(--led-off);
+	}
+	@media (prefers-color-scheme: light) {
+		:global([data-ui='a']) .result .off {
+			color: #e6d3ad;
+		}
 	}
 	.result .live {
 		color: var(--live);

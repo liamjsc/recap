@@ -14,7 +14,8 @@
 @import '@fontsource/sora/latin-700.css';
 
 /* Broadcast: an arena at night. The scoreboard is the one lit thing, so amber is reserved for
-   scores, live state, and the Play button. Team colors appear only as stripes. */
+   scores, live state, and the Play button. Team colors appear only as stripes. The board (score
+   bug, video frames) stays dark in both schemes so hidden scores always read as unlit 88s. */
 :root {
 	--bg: #0a0d13;
 	--surface: #131924;
@@ -26,6 +27,10 @@
 	--accent-ink: #1a1203;
 	--live: #ff4d4d;
 	--board: #06080c;
+	--board-fg: #eef1f5;
+	--board-muted: #8b95a7;
+	--board-line: #252e3d;
+	--led-on: #ffb326;
 	--led-off: rgb(255 179 38 / 0.22);
 	--focus: #7cc4ff;
 	--display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -34,6 +39,24 @@
 	--small: 0.875rem;
 	--display-case: uppercase;
 	color-scheme: dark;
+}
+
+/* Broadcast by day: the concourse lights come up, the board stays dark. */
+@media (prefers-color-scheme: light) {
+	:root[data-ui='a'] {
+		--bg: #eef0f3;
+		--surface: #ffffff;
+		--surface-2: #e3e7ed;
+		--fg: #10141b;
+		--muted: #4f5866;
+		--line: #d2d8e0;
+		--accent: #9a5800;
+		--accent-ink: #ffffff;
+		--live: #c81e1e;
+		--board: #0b0e14;
+		--focus: #1763c9;
+		color-scheme: light;
+	}
 }
 
 /* Sports page: the morning paper's sports section. Ink on newsprint, agate numerals, and hidden
@@ -49,6 +72,10 @@
 	--accent-ink: #ffffff;
 	--live: #c4161c;
 	--board: #f7f6f2;
+	--board-fg: #151515;
+	--board-muted: #5c5a55;
+	--board-line: #c9c6bd;
+	--led-on: #151515;
 	--led-off: #151515;
 	--focus: #1d47b8;
 	--display: 'Newsreader', Georgia, serif;
@@ -70,6 +97,10 @@
 	--accent-ink: #050506;
 	--live: #ff453a;
 	--board: #000000;
+	--board-fg: #f5f5f7;
+	--board-muted: #9a9aa3;
+	--board-line: #222228;
+	--led-on: #f5f5f7;
 	--led-off: #2a2a30;
 	--focus: #8ab4ff;
 	--display: 'Sora', system-ui, sans-serif;

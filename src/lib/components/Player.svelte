@@ -57,6 +57,9 @@
 		transition: transform 300ms ease, filter 300ms ease;
 		filter: saturate(0.9);
 	}
+	.poster:focus-visible {
+		outline-offset: -3px;
+	}
 	.poster:hover img {
 		transform: scale(1.03);
 		filter: saturate(1.1);
@@ -70,7 +73,7 @@
 		translate: -50% -50%;
 		border-radius: 50%;
 		background: rgb(6 8 12 / 0.72);
-		border: 2px solid var(--accent);
+		border: 2px solid var(--led-on);
 	}
 	.play::after {
 		content: '';
@@ -80,7 +83,7 @@
 		translate: -50% -50%;
 		border-style: solid;
 		border-width: 0.6rem 0 0.6rem 1rem;
-		border-color: transparent transparent transparent var(--accent);
+		border-color: transparent transparent transparent var(--led-on);
 	}
 	.duration {
 		position: absolute;

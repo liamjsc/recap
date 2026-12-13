@@ -24,7 +24,7 @@
 	>
 		{#each sides as side (side.team.id)}
 			<span class="row" class:lost={shown && resultFor(game, side.team.id) === 'L'} style="--team: #{side.team.color}">
-				<TeamLogo team={side.team} size={26} />
+				<TeamLogo team={side.team} size={26} board />
 				<span class="abbr">{side.team.abbr}</span>
 				<span class="name">{side.team.name}</span>
 				{#if shown && side.record}<span class="record">{side.record}</span>{/if}
@@ -53,7 +53,8 @@
 		display: grid;
 		grid-template-columns: 1fr auto;
 		background: var(--board);
-		border-top: 1px solid var(--line);
+		color: var(--board-fg);
+		border-top: 1px solid var(--board-line);
 	}
 	.rows {
 		display: grid;
@@ -76,7 +77,7 @@
 		transition: opacity 200ms ease;
 	}
 	.row + .row {
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--board-line);
 	}
 	.row.lost {
 		opacity: 0.5;
@@ -94,14 +95,14 @@
 		width: 2.9rem;
 	}
 	.name {
-		color: var(--muted);
+		color: var(--board-muted);
 		font-size: var(--small);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.record {
-		color: var(--muted);
+		color: var(--board-muted);
 		font-size: 0.8rem;
 		font-variant-numeric: tabular-nums;
 	}
@@ -112,7 +113,7 @@
 		font-size: 1.6rem;
 		line-height: 1;
 		font-variant-numeric: tabular-nums;
-		color: var(--accent);
+		color: var(--led-on);
 		text-shadow: 0 0 12px rgb(255 179 38 / 0.35);
 		transition: color 250ms ease, text-shadow 250ms ease;
 	}
@@ -127,7 +128,7 @@
 		gap: 0.15rem;
 		min-width: 5.5rem;
 		padding: 0 0.75rem;
-		border-left: 1px solid var(--line);
+		border-left: 1px solid var(--board-line);
 		text-align: center;
 	}
 	.state strong {
@@ -151,7 +152,7 @@
 	}
 	.hint {
 		font-size: 0.7rem;
-		color: var(--muted);
+		color: var(--board-muted);
 		text-transform: var(--display-case);
 		letter-spacing: 0.06em;
 	}

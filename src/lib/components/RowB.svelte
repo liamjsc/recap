@@ -34,7 +34,7 @@
 	<button class="box" disabled={shown || !scored} onclick={() => prefs.reveal(game.id)} aria-label={shown ? matchup : `${matchup}. Show score`}>
 		{#each sides as side (side.team.id)}
 			<span class="line" class:won={shown && resultFor(game, side.team.id) === 'W'}>
-				<TeamLogo team={side.team} size={20} dark={false} />
+				<TeamLogo team={side.team} size={20} />
 				<span class="name"><span class="loc">{side.team.location} </span><b>{side.team.name}</b></span>
 				{#if shown && side.record}<span class="rec">({side.record})</span>{/if}
 				{#if scored}

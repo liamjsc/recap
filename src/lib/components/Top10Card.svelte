@@ -31,14 +31,14 @@
 		gap: 0.6rem;
 		padding: 0.7rem 0.75rem;
 		background: var(--board);
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--board-line);
 	}
 	strong {
 		font-family: var(--display);
 		font-weight: 700;
 		font-size: 1.6rem;
 		line-height: 1;
-		color: var(--accent);
+		color: var(--led-on);
 		text-transform: var(--display-case);
 	}
 	span {
@@ -47,6 +47,6 @@
 		font-size: 1.05rem;
 		text-transform: var(--display-case);
 		letter-spacing: 0.05em;
-		color: var(--muted);
+		color: var(--board-muted);
 	}
 </style>

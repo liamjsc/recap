@@ -23,9 +23,9 @@
 		{:else}
 			<div class="empty">
 				<div class="logos">
-					<TeamLogo team={game.away} size={56} />
+					<TeamLogo team={game.away} size={56} board />
 					<span>at</span>
-					<TeamLogo team={game.home} size={56} />
+					<TeamLogo team={game.home} size={56} board />
 				</div>
 				<p>
 					{#if game.status === 'final'}
@@ -92,12 +92,12 @@
 		align-items: center;
 		gap: 1rem;
 		font-family: var(--display);
-		color: var(--muted);
+		color: var(--board-muted);
 		text-transform: var(--display-case);
 	}
 	.empty p {
 		margin: 0;
-		color: var(--muted);
+		color: var(--board-muted);
 		font-size: var(--small);
 	}
 	.label {
@@ -107,6 +107,7 @@
 		padding: 0.1rem 0.45rem;
 		border-radius: 4px;
 		background: rgb(6 8 12 / 0.85);
+		color: #f4f5f7;
 		font-family: var(--display);
 		font-weight: 600;
 		font-size: 0.8rem;

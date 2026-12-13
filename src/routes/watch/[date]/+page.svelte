@@ -227,6 +227,7 @@
 		justify-items: center;
 		gap: 0.75rem;
 		background: rgb(6 8 12 / 0.92);
+		color: var(--board-fg);
 	}
 	.end p {
 		margin: 0;

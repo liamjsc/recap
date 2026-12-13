@@ -127,7 +127,7 @@
 		place-items: center;
 		margin: 0;
 		background: var(--board);
-		color: var(--muted);
+		color: var(--board-muted);
 	}
 	.cuts {
 		display: flex;
