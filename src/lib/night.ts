@@ -145,3 +145,21 @@ export function logoSrc(team: Pick<TeamLite, 'logoUrl'>, px: number, dark = true
 export function thumbSrcset(v: Pick<VideoLite, 'youtubeId'>): string {
 	return `https://i.ytimg.com/vi/${v.youtubeId}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${v.youtubeId}/maxresdefault.jpg 1280w`;
 }
+
+export type QueueItem =
+	| { key: string; kind: 'game'; game: CardGame; video: VideoLite }
+	| { key: 'top10'; kind: 'top10'; video: VideoLite };
+
+/** Play the night: every game with a highlight in night order, then the Top 10. */
+export function buildQueue(
+	games: CardGame[],
+	top10: VideoLite | null,
+	followed: readonly string[],
+	cut: Cut
+): QueueItem[] {
+	const items: QueueItem[] = orderGames(games, followed).flatMap((game) => {
+		const video = pickCut(game, cut);
+		return video ? [{ key: game.id, kind: 'game' as const, game, video }] : [];
+	});
+	return top10 ? [...items, { key: 'top10', kind: 'top10', video: top10 }] : items;
+}

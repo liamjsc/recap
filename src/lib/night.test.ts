@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	buildQueue,
 	formatDuration,
 	formatTip,
 	formatTotal,
@@ -103,5 +104,22 @@ describe('resultFor', () => {
 		expect(resultFor(g, g.away.id)).toBe('W');
 		expect(resultFor(g, g.home.id)).toBe('L');
 		expect(resultFor({ ...g, status: 'scheduled' }, g.home.id)).toBeNull();
+	});
+});
+
+describe('buildQueue', () => {
+	const clip = (id: string) => ({ youtubeId: id, thumbnailUrl: '', durationS: 600 });
+	const close = game('close', { homeScore: 101, awayScore: 100, full: clip('c'), extended: clip('cx') });
+	const blowout = game('blowout', { homeScore: 140, awayScore: 100, full: clip('b') });
+	const none = game('none', { homeScore: 100, awayScore: 99 });
+	const top10 = clip('t');
+
+	it('plays games in night order, skips games without a highlight, and ends with the Top 10', () => {
+		expect(buildQueue([blowout, none, close], top10, [], 'full').map((q) => q.video.youtubeId)).toEqual(['c', 'b', 't']);
+	});
+
+	it('follows the chosen cut and puts followed teams first', () => {
+		const queue = buildQueue([blowout, close], null, ['Hblowout'], 'extended');
+		expect(queue.map((q) => q.video.youtubeId)).toEqual(['b', 'cx']);
 	});
 });
