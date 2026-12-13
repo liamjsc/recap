@@ -9,13 +9,15 @@ Top 10 plays. Follow teams on `/teams`. There are no accounts. Follows and setti
 browser.
 
 Scores come from ESPN's public scoreboard. Highlights come from the NBA channel's uploads, matched
-to games by title. A sync runs every half hour through the morning after games.
+to games by title. The schedule runner on Liam's PC calls `/api/jobs/sync` every 30 minutes from
+02:00 to 16:30 UTC and at 20:00, and `/api/jobs/schedule` at 11:00 UTC, from `jobs` in isengard's
+registry. `/api/jobs/backfill` is run by hand.
 
 ## Run it
 
 ```sh
 npx npm@11.21.1 install
-cp .env.example .env   # then fill in DATABASE_URL, YOUTUBE_API_KEY, CRON_SECRET
+cp .env.example .env   # then fill in DATABASE_URL, YOUTUBE_API_KEY, JOB_TOKEN
 npm run dev
 npm test
 ```

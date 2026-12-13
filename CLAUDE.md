@@ -52,7 +52,7 @@ season so far, and a test parses all of them.
 | `team` | The 30 teams keyed by ESPN id, with abbreviation, names, conference, division, colors, and logo URL. |
 | `game` | One row per ESPN event: `date` (the US date ESPN groups it under), `tip_utc`, teams, `status` (`scheduled`, `live`, `final`, `other`), scores, records, `headline` (a spoiler), `label` (NBA Cup round, international game), `season` (2027 for 2026-27), and `season_type` (ESPN's: 1 preseason, 2 regular season, higher values after the regular season). |
 | `video` | One row per highlight: `game_id` (null for the Top 10), `kind` (`full`, `extended`, `top10`), `youtube_id` (unique), title, publish time, thumbnail, `duration_s`, and `date`. One video per game and kind, and one Top 10 per date. |
-| `sync_run` | Every cron and backfill run: `kind` (`scores`, `videos`, `schedule`, `backfill`), start and finish, `ok`, and `detail` JSON (days, games, pages, videos matched, games searched, quota used, errors). |
+| `sync_run` | Every sync, schedule, and backfill run: `kind` (`scores`, `videos`, `schedule`, `backfill`), start and finish, `ok`, and `detail` JSON (days, games, pages, videos matched, games searched, quota used, errors). |
 
 Pure logic lives in `src/lib` with tests: `espn.ts` (scoreboard and teams parsing), `youtube.ts`
 (titles, pages, durations), `match.ts`, `night.ts` (ordering, queue, labels, the stale line), and
@@ -62,19 +62,20 @@ Pure logic lives in `src/lib` with tests: `espn.ts` (scoreboard and teams parsin
 
 | Route | Caller | Does |
 |---|---|---|
-| `GET /api/cron/sync` | GitHub Actions every 30 minutes from 02:00 to 16:30 UTC and at 20:00 UTC (`.github/workflows/sync.yml`); Vercel cron at 12:00 UTC as the backstop | ESPN for yesterday and today. Then the playlist, newest first, until it passes the oldest final from the last 3 days that still lacks a `full` video, at most 10 pages. Then durations for new videos and the search fallback. |
-| `GET /api/cron/schedule` | Vercel cron at 11:00 UTC | ESPN for today and the next 7 days, so future dates show tip times. |
-| `GET /api/cron/backfill?from=&to=` | By hand | Teams, every date from `from` (default 2026-10-01) to `to` (default today), the playlist back to `from` (at most 80 pages), durations, and up to 10 searches. Idempotent. |
+| `GET /api/jobs/sync` | The schedule runner on Liam's PC, every 30 minutes from 02:00 to 16:30 UTC and at 20:00 UTC | ESPN for yesterday and today. Then the playlist, newest first, until it passes the oldest final from the last 3 days that still lacks a `full` video, at most 10 pages. Then durations for new videos and the search fallback. |
+| `GET /api/jobs/schedule` | The schedule runner on Liam's PC, at 11:00 UTC | ESPN for today and the next 7 days, so future dates show tip times. |
+| `GET /api/jobs/backfill?from=&to=` | By hand | Teams, every date from `from` (default 2026-10-01) to `to` (default today), the playlist back to `from` (at most 80 pages), durations, and up to 10 searches. Idempotent. |
 | `GET /api/health` | Anyone | Counts, the newest sync run, and the share of regular-season and playoff finals with a `full` video. |
 
-The cron and backfill routes need `Authorization: Bearer $CRON_SECRET`. Vercel's Hobby plan runs a
-cron at most once a day, which is why GitHub Actions makes the half-hourly calls. The workflow
-reads the repo secret `CRON_SECRET`.
+The jobs routes need `Authorization: Bearer $JOB_TOKEN` and answer 401 without it. The schedule
+runner on Liam's PC calls the sync and the schedule from `jobs` in isengard's registry
+(`apps/registry.json`) and holds the same value as `JOB_TOKEN_RECAP`. Nothing else schedules
+them: there are no Vercel crons and no GitHub Actions. The backfill is run by hand.
 
 Quota rules. Keep them when you change the sync.
 
 - The search fallback runs for at most 10 games per run, only for finals with `season_type` 2 or
-  more that tipped over 36 hours ago, only within the last 7 days in the cron sync, and never for a
+  more that tipped over 36 hours ago, only within the last 7 days in the scheduled sync, and never for a
   game searched in the last 24 hours. The searched game ids are read back from `sync_run.detail`.
 - A normal day costs about 2 to 5 units per sync run. The 2026-12-13 backfill cost 165 units
   (54 pages, 11 duration calls, 1 search).
@@ -86,8 +87,8 @@ the night page shows "Last updated N h ago".
 To run the backfill or a sync by hand:
 
 ```sh
-node --env-file=.env -e "fetch('https://recap.weathertop.dev/api/cron/backfill', { headers: { authorization: 'Bearer ' + process.env.CRON_SECRET } }).then((r) => r.json()).then((j) => console.log(j.ok, j.detail.games, j.detail.quota))"
-gh workflow run sync.yml --repo liamjsc/recap
+node --env-file=.env -e "fetch('https://recap.weathertop.dev/api/jobs/backfill', { headers: { authorization: 'Bearer ' + process.env.JOB_TOKEN } }).then((r) => r.json()).then((j) => console.log(j.ok, j.detail.games, j.detail.quota))"
+node --env-file=.env -e "fetch('https://recap.weathertop.dev/api/jobs/sync', { headers: { authorization: 'Bearer ' + process.env.JOB_TOKEN } }).then((r) => r.json()).then((j) => console.log(j.ok, j.detail))"
 ```
 
 ## Pages
@@ -151,7 +152,7 @@ npm run db:migrate   # apply migrations to Neon
 node scripts/env-push.mjs  # copy the .env keys listed in .env.example to Vercel production
 ```
 
-`.env` holds `DATABASE_URL`, `YOUTUBE_API_KEY`, and `CRON_SECRET`. Never print them. The Neon URL
+`.env` holds `DATABASE_URL`, `YOUTUBE_API_KEY`, and `JOB_TOKEN`. Never print them. The Neon URL
 contains `&`, so use `node --env-file=.env` rather than `source .env`. Install packages with
 `npx npm@11.21.1 install`, because npm 11.4 crashes.
 

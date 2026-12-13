@@ -6,9 +6,9 @@ import type { RequestHandler } from './$types';
 
 export const config = { maxDuration: 60 };
 
-/** Vercel cron calls this daily to load the next 7 days of games. */
+/** The schedule runner on Liam's PC calls this at 11:00 UTC to load the next 7 days of games. */
 export const GET: RequestHandler = async ({ request }) => {
-	if (!hasBearer(request, env.CRON_SECRET)) return json({ message: 'Unauthorized.' }, { status: 401 });
+	if (!hasBearer(request, env.JOB_TOKEN)) return json({ message: 'Unauthorized.' }, { status: 401 });
 	const result = await runSchedule();
 	return json(result, { status: result.ok ? 200 : 500 });
 };

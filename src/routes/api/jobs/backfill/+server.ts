@@ -9,7 +9,7 @@ export const config = { maxDuration: 300 };
 
 /** Loads teams and every game from `from` (default 2026-10-01) to `to` (default today). Idempotent. */
 export const GET: RequestHandler = async ({ request, url }) => {
-	if (!hasBearer(request, env.CRON_SECRET)) return json({ message: 'Unauthorized.' }, { status: 401 });
+	if (!hasBearer(request, env.JOB_TOKEN)) return json({ message: 'Unauthorized.' }, { status: 401 });
 	const from = url.searchParams.get('from') ?? '2026-10-01';
 	const to = url.searchParams.get('to') ?? usDate(new Date());
 	if (!isUsDate(from) || !isUsDate(to) || from > to) error(400, 'from and to must be YYYY-MM-DD, from <= to');
