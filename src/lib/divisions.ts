@@ -1,0 +1,35 @@
+import type { Conference } from './types';
+
+/** ESPN's teams payload has no conference or division, so they live here, keyed by ESPN abbreviation. */
+export const DIVISIONS: Record<string, { conference: Conference; division: string }> = {
+	BOS: { conference: 'East', division: 'Atlantic' },
+	BKN: { conference: 'East', division: 'Atlantic' },
+	NY: { conference: 'East', division: 'Atlantic' },
+	PHI: { conference: 'East', division: 'Atlantic' },
+	TOR: { conference: 'East', division: 'Atlantic' },
+	CHI: { conference: 'East', division: 'Central' },
+	CLE: { conference: 'East', division: 'Central' },
+	DET: { conference: 'East', division: 'Central' },
+	IND: { conference: 'East', division: 'Central' },
+	MIL: { conference: 'East', division: 'Central' },
+	ATL: { conference: 'East', division: 'Southeast' },
+	CHA: { conference: 'East', division: 'Southeast' },
+	MIA: { conference: 'East', division: 'Southeast' },
+	ORL: { conference: 'East', division: 'Southeast' },
+	WSH: { conference: 'East', division: 'Southeast' },
+	DEN: { conference: 'West', division: 'Northwest' },
+	MIN: { conference: 'West', division: 'Northwest' },
+	OKC: { conference: 'West', division: 'Northwest' },
+	POR: { conference: 'West', division: 'Northwest' },
+	UTAH: { conference: 'West', division: 'Northwest' },
+	GS: { conference: 'West', division: 'Pacific' },
+	LAC: { conference: 'West', division: 'Pacific' },
+	LAL: { conference: 'West', division: 'Pacific' },
+	PHX: { conference: 'West', division: 'Pacific' },
+	SAC: { conference: 'West', division: 'Pacific' },
+	DAL: { conference: 'West', division: 'Southwest' },
+	HOU: { conference: 'West', division: 'Southwest' },
+	MEM: { conference: 'West', division: 'Southwest' },
+	NO: { conference: 'West', division: 'Southwest' },
+	SA: { conference: 'West', division: 'Southwest' }
+};
