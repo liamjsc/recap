@@ -32,23 +32,25 @@
 		{/if}
 	</div>
 	<button class="box" disabled={shown || !scored} onclick={() => prefs.reveal(game.id)} aria-label={shown ? matchup : `${matchup}. Show score`}>
-		{#each sides as side (side.team.id)}
-			<span class="line" class:won={shown && resultFor(game, side.team.id) === 'W'}>
-				<TeamLogo team={side.team} size={20} />
-				<span class="name"><span class="loc">{side.team.location} </span><b>{side.team.name}</b></span>
-				{#if shown && side.record}<span class="rec">({side.record})</span>{/if}
-				{#if scored}
-					{#if shown}<span class="pts">{side.score}</span>{:else}<span class="bar" aria-hidden="true"></span>{/if}
-				{/if}
-			</span>
-		{/each}
+		<span class="lines">
+			{#each sides as side (side.team.id)}
+				<span class="line" class:won={shown && resultFor(game, side.team.id) === 'W'}>
+					<TeamLogo team={side.team} size={20} />
+					<span class="name"><span class="loc">{side.team.location} </span><b>{side.team.name}</b></span>
+					{#if shown && side.record}<span class="rec">({side.record})</span>{/if}
+					{#if scored}
+						{#if shown}<span class="pts">{side.score}</span>{:else}<span class="bar" aria-hidden="true"></span>{/if}
+					{/if}
+				</span>
+			{/each}
+		</span>
+		<span class="status">
+			{#if game.status === 'final'}Final{:else if game.status === 'live'}<span class="live">Live</span>{:else if game.status === 'scheduled'}{formatTip(
+					game.tipUtc
+				)}{:else}TBD{/if}
+			{#if scored && !shown}<span class="hint">Tap for score</span>{/if}
+		</span>
 	</button>
-	<div class="status">
-		{#if game.status === 'final'}Final{:else if game.status === 'live'}<span class="live">Live</span>{:else if game.status === 'scheduled'}{formatTip(
-				game.tipUtc
-			)}{:else}TBD{/if}
-		{#if scored && !shown}<span class="hint">Tap for score</span>{/if}
-	</div>
 	<div class="notes">
 		{#if game.label}<p class="label">{game.label}</p>{/if}
 		{#if shown && game.headline}<p class="headline">{game.headline}</p>{/if}
@@ -67,7 +69,7 @@
 	.row {
 		display: grid;
 		grid-template-columns: 7.5rem minmax(0, 1fr) auto;
-		grid-template-areas: 'thumb box status' 'notes notes notes';
+		grid-template-areas: 'thumb box box' 'notes notes notes';
 		gap: 0.5rem 0.9rem;
 		padding: 0.85rem 0;
 		border-bottom: 1px solid var(--line);
@@ -79,7 +81,7 @@
 	@media (min-width: 760px) {
 		.row {
 			grid-template-columns: 16.25rem minmax(16rem, 1fr) 7rem minmax(0, 1.3fr);
-			grid-template-areas: 'thumb box status notes';
+			grid-template-areas: 'thumb box box notes';
 			align-items: start;
 		}
 	}
@@ -101,8 +103,7 @@
 	.box {
 		grid-area: box;
 		display: grid;
-		align-content: start;
-		gap: 0.3rem;
+		grid-template-columns: subgrid;
 		padding: 0;
 		border: 0;
 		background: none;
@@ -111,6 +112,11 @@
 	}
 	.box:disabled {
 		cursor: default;
+	}
+	.lines {
+		display: grid;
+		align-content: start;
+		gap: 0.3rem;
 	}
 	.line {
 		display: flex;
@@ -160,7 +166,6 @@
 		background: var(--led-off);
 	}
 	.status {
-		grid-area: status;
 		display: grid;
 		align-content: start;
 		gap: 0.2rem;

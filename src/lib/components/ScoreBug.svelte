@@ -15,13 +15,13 @@
 	const matchup = $derived(`${game.away.name} at ${game.home.name}`);
 </script>
 
-<div class="bug">
-	<button
-		class="rows"
-		disabled={shown}
-		onclick={() => prefs.reveal(game.id)}
-		aria-label={shown ? matchup : `${matchup}. Show score`}
-	>
+<button
+	class="bug"
+	disabled={shown || !scored}
+	onclick={() => prefs.reveal(game.id)}
+	aria-label={shown ? matchup : `${matchup}. Show score`}
+>
+	<span class="rows">
 		{#each sides as side (side.team.id)}
 			<span class="row" class:lost={shown && resultFor(game, side.team.id) === 'L'} style="--team: #{side.team.color}">
 				<TeamLogo team={side.team} size={26} board />
@@ -33,8 +33,8 @@
 				{/if}
 			</span>
 		{/each}
-	</button>
-	<div class="state">
+	</span>
+	<span class="state">
 		{#if game.status === 'final'}
 			<strong>Final</strong>
 		{:else if game.status === 'live'}
@@ -45,30 +45,30 @@
 			<strong>TBD</strong>
 		{/if}
 		{#if scored && !shown}<span class="hint">Tap for score</span>{/if}
-	</div>
-</div>
+	</span>
+</button>
 
 <style>
 	.bug {
 		display: grid;
 		grid-template-columns: 1fr auto;
-		background: var(--board);
-		color: var(--board-fg);
-		border-top: 1px solid var(--board-line);
-	}
-	.rows {
-		display: grid;
+		width: 100%;
 		padding: 0;
 		border: 0;
-		background: none;
+		border-top: 1px solid var(--board-line);
+		background: var(--board);
+		color: var(--board-fg);
 		text-align: left;
 		cursor: pointer;
 	}
-	.rows:disabled {
+	.bug:disabled {
 		cursor: default;
 	}
-	.rows:focus-visible {
+	.bug:focus-visible {
 		outline-offset: -3px;
+	}
+	.rows {
+		display: grid;
 	}
 	.row {
 		display: flex;
