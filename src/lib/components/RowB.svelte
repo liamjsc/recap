@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatTip, missingHighlight, pickCut, resultFor, type CardGame, type Cut } from '$lib/night';
+	import { formatTip, missingHighlight, pickCut, resultFor, scoreLabel, type CardGame, type Cut } from '$lib/night';
 	import { usePrefs } from '$lib/prefs.svelte';
 	import Player from './Player.svelte';
 	import TeamLogo from './TeamLogo.svelte';
@@ -31,12 +31,12 @@
 			</p>
 		{/if}
 	</div>
-	<button class="box" disabled={shown || !scored} onclick={() => prefs.reveal(game.id)} aria-label={shown ? matchup : `${matchup}. Show score`}>
+	<button class="box" disabled={shown || !scored} onclick={() => prefs.reveal(game.id)} aria-label={scoreLabel(game, shown)}>
 		<span class="lines">
 			{#each sides as side (side.team.id)}
 				<span class="line" class:won={shown && resultFor(game, side.team.id) === 'W'}>
 					<TeamLogo team={side.team} size={20} />
-					<span class="name"><span class="loc">{side.team.location} </span><b>{side.team.name}</b></span>
+					<span class="name"><span class="loc">{side.team.location}&nbsp;</span><b>{side.team.name}</b></span>
 					{#if shown && side.record}<span class="rec">({side.record})</span>{/if}
 					{#if scored}
 						{#if shown}<span class="pts">{side.score}</span>{:else}<span class="bar" aria-hidden="true"></span>{/if}

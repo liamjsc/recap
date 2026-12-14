@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatTip, resultFor, type CardGame } from '$lib/night';
+	import { formatTip, resultFor, scoreLabel, type CardGame } from '$lib/night';
 	import { usePrefs } from '$lib/prefs.svelte';
 	import TeamLogo from './TeamLogo.svelte';
 
@@ -12,14 +12,13 @@
 		{ team: game.away, score: game.awayScore, record: game.awayRecord },
 		{ team: game.home, score: game.homeScore, record: game.homeRecord }
 	]);
-	const matchup = $derived(`${game.away.name} at ${game.home.name}`);
 </script>
 
 <button
 	class="bug"
 	disabled={shown || !scored}
 	onclick={() => prefs.reveal(game.id)}
-	aria-label={shown ? matchup : `${matchup}. Show score`}
+	aria-label={scoreLabel(game, shown)}
 >
 	<span class="rows">
 		{#each sides as side (side.team.id)}

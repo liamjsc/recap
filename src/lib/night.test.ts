@@ -9,6 +9,7 @@ import {
 	orderGames,
 	pickCut,
 	resultFor,
+	scoreLabel,
 	staleLine,
 	type CardGame,
 	type TeamLite
@@ -98,6 +99,22 @@ describe('labels and formats', () => {
 		expect(missingHighlight(tip, new Date('2026-12-13T03:00:00Z'))).toBe('No highlight yet · final under 1 h ago');
 		expect(missingHighlight(tip, new Date('2026-12-13T05:00:00Z'))).toBe('No highlight yet · final 2 h ago');
 		expect(missingHighlight(tip, new Date('2026-12-15T05:00:00Z'))).toBe('No highlight posted');
+	});
+});
+
+describe('scoreLabel', () => {
+	const g = (over: Partial<CardGame>) =>
+		game('1', { away: { ...team('LAC'), name: 'Clippers' }, home: { ...team('SA'), name: 'Spurs' }, ...over });
+
+	it('names the status and offers the score only while one is hidden', () => {
+		expect(scoreLabel(g({ status: 'final' }), false)).toBe('Clippers at Spurs. Final. Show score');
+		expect(scoreLabel(g({ status: 'final' }), true)).toBe('Clippers at Spurs. Final');
+		expect(scoreLabel(g({ status: 'live' }), false)).toBe('Clippers at Spurs. Live. Show score');
+		expect(scoreLabel(g({ status: 'live' }), true)).toBe('Clippers at Spurs. Live');
+		expect(scoreLabel(g({ status: 'scheduled', tipUtc: new Date('2026-12-13T00:30:00Z') }), false)).toBe(
+			'Clippers at Spurs. Tips 7:30 PM ET'
+		);
+		expect(scoreLabel(g({ status: 'other' }), false)).toBe('Clippers at Spurs. TBD');
 	});
 });
 

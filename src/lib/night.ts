@@ -96,6 +96,15 @@ export function formatTip(tip: Date): string {
 	return `${time} ET`;
 }
 
+/** The score panel's accessible name, which replaces its visible status text. */
+export function scoreLabel(g: Pick<CardGame, 'status' | 'tipUtc' | 'home' | 'away'>, shown: boolean): string {
+	const matchup = `${g.away.name} at ${g.home.name}`;
+	if (g.status === 'scheduled') return `${matchup}. Tips ${formatTip(g.tipUtc)}`;
+	if (g.status === 'other') return `${matchup}. TBD`;
+	const status = `${matchup}. ${g.status === 'final' ? 'Final' : 'Live'}`;
+	return shown ? status : `${status}. Show score`;
+}
+
 /** `598` to `9:58`, `3723` to `1:02:03`. */
 export function formatDuration(seconds: number | null): string {
 	if (seconds === null) return '';
