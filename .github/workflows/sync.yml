@@ -1,0 +1,44 @@
+name: Sync
+
+# Off the hour, because GitHub delays runs scheduled on it. Run one by hand with
+# `gh workflow run sync.yml -f job=sync` (or job=schedule). This repo's logs are public, so print
+# only counts. Error text is in the sync_run table.
+on:
+  schedule:
+    - cron: '7,37 2-16 * * *' # sync
+    - cron: '7 20 * * *' # sync
+    - cron: '17 11 * * *' # schedule: the condition on JOB below must match this line
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        type: choice
+        options: [sync, schedule]
+        default: sync
+
+permissions: {}
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Call the job
+        env:
+          JOB: ${{ inputs.job || (github.event.schedule == '17 11 * * *' && 'schedule' || 'sync') }}
+          JOB_TOKEN: ${{ secrets.JOB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -sS --fail-with-body --max-time 300 \
+            -H "Authorization: Bearer $JOB_TOKEN" \
+            "https://recap.weathertop.dev/api/jobs/$JOB" \
+            | jq -c --arg job "$JOB" '
+              def counts: {games, pages, videosMatched, quota, errors: (.errors // [] | length)}
+                | with_entries(select(.value != null));
+              {job: $job, ok} + if $job == "sync"
+                then {scores: (.scores | counts), videos: (.videos | counts)}
+                else {days: (.detail.days | length)} + (.detail | counts) end'
