@@ -6,7 +6,10 @@ import type { RequestHandler } from './$types';
 
 export const config = { maxDuration: 300 };
 
-/** GitHub Actions (`sync.yml`) calls this every 30 minutes from 02:07 to 16:37 UTC and at 20:07. */
+/**
+ * Vercel crons (`vercel.json`) call this once in each UTC hour from 02:00 through 16:00 and in the
+ * 20:00 hour. They send `CRON_SECRET`, which must equal `JOB_TOKEN`.
+ */
 export const GET: RequestHandler = async ({ request }) => {
 	if (!hasBearer(request, env.JOB_TOKEN)) return json({ message: 'Unauthorized.' }, { status: 401 });
 	const result = await runSync();

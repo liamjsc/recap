@@ -62,20 +62,18 @@ Pure logic lives in `src/lib` with tests: `espn.ts` (scoreboard and teams parsin
 
 | Route | Caller | Does |
 |---|---|---|
-| `GET /api/jobs/sync` | GitHub Actions, every 30 minutes from 02:07 to 16:37 UTC and at 20:07 UTC | ESPN for yesterday and today. Then the playlist, newest first, until it passes the oldest final from the last 3 days that still lacks a `full` video, at most 10 pages. Then durations for new videos and the search fallback. |
-| `GET /api/jobs/schedule` | GitHub Actions, at 11:17 UTC | ESPN for today and the next 7 days, so future dates show tip times. |
+| `GET /api/jobs/sync` | Vercel crons, hourly from the 02:00 through the 16:00 UTC hour and in the 20:00 hour | ESPN for yesterday and today. Then the playlist, newest first, until it passes the oldest final from the last 3 days that still lacks a `full` video, at most 10 pages. Then durations for new videos and the search fallback. |
+| `GET /api/jobs/schedule` | Vercel cron, in the 11:00 UTC hour | ESPN for today and the next 7 days, so future dates show tip times. |
 | `GET /api/jobs/backfill?from=&to=` | By hand | Teams, every date from `from` (default 2026-10-01) to `to` (default today), the playlist back to `from` (at most 80 pages), durations, and up to 10 searches. Idempotent. |
 | `GET /api/health` | Anyone | Counts, the newest sync run, and the share of regular-season and playoff finals with a `full` video. |
 
-The jobs routes need `Authorization: Bearer $JOB_TOKEN` and answer 401 without it. `.github/workflows/sync.yml`
-calls the sync and the schedule with the repo secret `JOB_TOKEN`, which must match the value in
-Vercel. There are no Vercel crons. The backfill is run by hand. The repo and its Actions logs are
-public, so the workflow prints only counts. Error text is in `sync_run.detail`.
+The jobs routes need `Authorization: Bearer $JOB_TOKEN` and answer 401 without it. The crons are in
+`vercel.json`, one entry per hour, because Vercel's Hobby plan allows each entry one run a day. Each
+fires at some minute within its hour. Vercel sends the production variable `CRON_SECRET`, which must
+equal `JOB_TOKEN`, because the routes check `JOB_TOKEN`. Change both together, then redeploy. Vercel
+does not retry a failed run. Error text is in `sync_run.detail`. The backfill is run by hand.
 
-GitHub disables scheduled workflows in a public repo after 60 days with no repo activity. A push
-counts as activity. If the syncs stop, check `gh workflow list --all`, then run
-`gh workflow enable sync.yml`. GitHub does not document whether enabling a workflow that is still
-active resets the 60 days, so nothing here relies on it.
+Don't move the jobs to GitHub Actions. Its timers ran hours late and skipped runs.
 
 Quota rules. Keep them when you change the sync.
 
@@ -89,10 +87,10 @@ Quota rules. Keep them when you change the sync.
 When the newest successful sync is over 2 hours old inside the sync window (02:00 to 16:59 UTC),
 the night page shows "Last updated N h ago".
 
-To run a job by hand:
+To run a job by hand (`sync`, `schedule`, or `backfill`):
 
 ```sh
-gh workflow run sync.yml -f job=sync   # or job=schedule
+node --env-file=.env -e "fetch('https://recap.weathertop.dev/api/jobs/sync', { headers: { authorization: 'Bearer ' + process.env.JOB_TOKEN } }).then((r) => r.json()).then((j) => console.log(j))"
 node --env-file=.env -e "fetch('https://recap.weathertop.dev/api/jobs/backfill', { headers: { authorization: 'Bearer ' + process.env.JOB_TOKEN } }).then((r) => r.json()).then((j) => console.log(j.ok, j.detail.games, j.detail.quota))"
 ```
 

@@ -9,9 +9,10 @@ Top 10 plays. Follow teams on `/teams`. There are no accounts. Follows and setti
 browser.
 
 Scores come from ESPN's public scoreboard. Highlights come from the NBA channel's uploads, matched
-to games by title. GitHub Actions (`.github/workflows/sync.yml`) calls `/api/jobs/sync` every 30
-minutes from 02:07 to 16:37 UTC and at 20:07, and `/api/jobs/schedule` at 11:17 UTC. Run one by hand
-with `gh workflow run sync.yml -f job=sync` (or `job=schedule`). `/api/jobs/backfill` is run by hand.
+to games by title. Vercel crons (`vercel.json`) call `/api/jobs/sync` hourly from the 02:00
+through the 16:00 UTC hour and in the 20:00 hour, and `/api/jobs/schedule` in the 11:00 hour, each at
+some minute within its hour. `/api/jobs/backfill` is run by hand. `CLAUDE.md` has the command to run
+any of them by hand.
 
 ## Run it
 
