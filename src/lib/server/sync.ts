@@ -131,7 +131,7 @@ export function backfill(from: UsDate, to: UsDate) {
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * The half-hourly sync: ESPN for yesterday and today, then the playlist back past the oldest
+ * The hourly sync: ESPN for yesterday and today, then the playlist back past the oldest
  * final from the last 3 days that still lacks a full-game video (at most 10 pages), durations,
  * and the search fallback for finals from the last 7 days. Each half records its own run.
  */

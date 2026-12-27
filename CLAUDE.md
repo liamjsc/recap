@@ -84,8 +84,8 @@ Quota rules. Keep them when you change the sync.
   (54 pages, 11 duration calls, 1 search).
 - Never call `search` in a loop without these limits. Each call is 100 units.
 
-When the newest successful sync is over 2 hours old inside the sync window (02:00 to 16:59 UTC),
-the night page shows "Last updated N h ago".
+When the newest successful sync is over 3 hours old, the night page shows "Last updated N h ago", but
+only from 04:00 to 16:59 UTC. By 04:00 the first hourly runs have had their chance.
 
 To run a job by hand (`sync`, `schedule`, or `backfill`):
 

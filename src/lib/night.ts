@@ -175,13 +175,14 @@ export function buildQueue(
 }
 
 /**
- * The quiet line the night page shows when data is stale: only inside the sync window
- * (02:00 to 16:59 UTC, when GitHub Actions calls the sync every 30 minutes) and only once the
- * newest sync is over 2 hours old.
+ * The quiet line the night page shows when data is stale: only from 04:00 to 16:59 UTC and only
+ * once the newest sync is over 3 hours old. Vercel crons call the sync once an hour from the 02:00
+ * hour, each at some minute within its hour, so by 04:00 at least one has had its chance, and one
+ * missed run stays quiet.
  */
 export function staleLine(lastSync: Date | null, now: Date): string | null {
 	const hour = now.getUTCHours();
-	if (!lastSync || hour < 2 || hour > 16) return null;
+	if (!lastSync || hour < 4 || hour > 16) return null;
 	const age = now.getTime() - lastSync.getTime();
-	return age > 2 * HOUR ? `Last updated ${Math.floor(age / HOUR)} h ago` : null;
+	return age > 3 * HOUR ? `Last updated ${Math.floor(age / HOUR)} h ago` : null;
 }

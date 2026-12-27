@@ -147,16 +147,18 @@ describe('buildQueue', () => {
 describe('staleLine', () => {
 	const at = (iso: string) => new Date(iso);
 
-	it('stays quiet while syncs are recent', () => {
-		expect(staleLine(at('2026-12-13T10:00:00Z'), at('2026-12-13T11:30:00Z'))).toBeNull();
+	it('speaks up only once the newest sync is over 3 hours old', () => {
+		const now = at('2026-12-13T10:00:00Z');
+		expect(staleLine(at('2026-12-13T08:30:00Z'), now)).toBeNull();
+		expect(staleLine(at('2026-12-13T07:00:01Z'), now)).toBeNull();
+		expect(staleLine(at('2026-12-13T06:59:59Z'), now)).toBe('Last updated 3 h ago');
 	});
 
-	it('speaks up inside the window once the newest sync is over 2 hours old', () => {
-		expect(staleLine(at('2026-12-13T07:10:00Z'), at('2026-12-13T10:20:00Z'))).toBe('Last updated 3 h ago');
-	});
-
-	it('stays quiet outside the window, when no sync is scheduled', () => {
-		expect(staleLine(at('2026-12-13T16:30:00Z'), at('2026-12-13T19:00:00Z'))).toBeNull();
-		expect(staleLine(at('2026-12-12T20:00:00Z'), at('2026-12-13T01:30:00Z'))).toBeNull();
+	it('speaks up only from 04:00 through 16:59 UTC', () => {
+		const lastSync = at('2026-12-12T20:00:00Z');
+		expect(staleLine(lastSync, at('2026-12-13T03:59:59Z'))).toBeNull();
+		expect(staleLine(lastSync, at('2026-12-13T04:00:00Z'))).toBe('Last updated 8 h ago');
+		expect(staleLine(lastSync, at('2026-12-13T16:59:59Z'))).toBe('Last updated 20 h ago');
+		expect(staleLine(lastSync, at('2026-12-13T17:00:00Z'))).toBeNull();
 	});
 });
